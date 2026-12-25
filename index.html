@@ -14,6 +14,9 @@
     button { background: #a52836; color: white; cursor: pointer; margin: 6px 0; font-weight: bold; }
     button:hover { background: #891e2a; }
     button:disabled { opacity: .5; cursor: not-allowed; }
+    .options { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    .opt-btn { background: #fff1cf; color: #2e2c26; border: 2px solid #d6b35f; text-align: left; padding: 14px 16px; transition: 0.15s; }
+    .opt-btn:hover { background: #ffe4a3; border-color: #a52836; }
     .days { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-top: 14px; }
     .day { padding: 12px; border: 1px solid #d6b35f; border-radius: 9px; background: #fff1cf; text-align: center; font-weight: 500; }
     label { display: block; margin: 12px 0 4px; font-weight: bold; }
@@ -64,18 +67,90 @@
 
   <script>
     const tasks = [
-      { date: "2026-12-25", day: "25 dicembre", question: "Quale albero si decora con palline e luci?", answer: "Albero di Natale" },
-      { date: "2026-12-26", day: "26 dicembre", question: "Sono avvolto nella carta e nascondo una sorpresa.", answer: "Regalo" },
-      { date: "2026-12-27", day: "27 dicembre", question: "Illuminiamo alberi e finestre.", answer: "Luci natalizie" },
-      { date: "2026-12-28", day: "28 dicembre", question: "Sono soffice, con uvetta e canditi.", answer: "Panettone" },
-      { date: "2026-12-29", day: "29 dicembre", question: "Ho numeri, cartelle e premi.", answer: "Tombola" },
-      { date: "2026-12-30", day: "30 dicembre", question: "Vivo nella memoria e riporto a momenti felici.", answer: "Ricordo" },
-      { date: "2026-12-31", day: "31 dicembre", question: "Dieci, nove, otto... cosa sono?", answer: "Conto alla rovescia" },
-      { date: "2027-01-01", day: "1 gennaio", question: "Porto dodici mesi tutti da vivere.", answer: "Nuovo anno" },
-      { date: "2027-01-02", day: "2 gennaio", question: "Sono contagiosa quando tutti si divertono.", answer: "Risata" },
-      { date: "2027-01-03", day: "3 gennaio", question: "Ho porte, finestre e accolgo la famiglia.", answer: "Casa" },
-      { date: "2027-01-04", day: "4 gennaio", question: "Cresco con piccoli gesti di cura.", answer: "Affetto" },
-      { date: "2027-01-05", day: "5 gennaio", question: "Arrivo con la scopa e riempio le calze.", answer: "Befana" }
+      {
+        date: "2026-12-25",
+        day: "25 dicembre",
+        question: "Quale albero si decora con palline e luci?",
+        options: ["Pino marittimo", "Albero di Natale", "Quercia secolare", "Ulivo"],
+        answer: "Albero di Natale"
+      },
+      {
+        date: "2026-12-26",
+        day: "26 dicembre",
+        question: "Sono avvolto nella carta e nascondo una sorpresa.",
+        options: ["Panettone", "Regalo", "Camino", "Presepe"],
+        answer: "Regalo"
+      },
+      {
+        date: "2026-12-27",
+        day: "27 dicembre",
+        question: "Illuminiamo alberi e finestre.",
+        options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"],
+        answer: "Luci natalizie"
+      },
+      {
+        date: "2026-12-28",
+        day: "28 dicembre",
+        question: "Sono soffice, con uvetta e canditi.",
+        options: ["Pandoro", "Torrone", "Panettone", "Ciambellone"],
+        answer: "Panettone"
+      },
+      {
+        date: "2026-12-29",
+        day: "29 dicembre",
+        question: "Ho numeri, cartelle e premi.",
+        options: ["Mercante in fiera", "Tombola", "Scacchi", "Briscola"],
+        answer: "Tombola"
+      },
+      {
+        date: "2026-12-30",
+        day: "30 dicembre",
+        question: "Vivo nella memoria e riporto a momenti felici.",
+        options: ["Calendario", "Orologio", "Ricordo", "Biglietto"],
+        answer: "Ricordo"
+      },
+      {
+        date: "2026-12-31",
+        day: "31 dicembre",
+        question: "Dieci, nove, otto... cosa sono?",
+        options: ["Conto alla rovescia", "Tabellina", "Filastrocca", "Indovinello"],
+        answer: "Conto alla rovescia"
+      },
+      {
+        date: "2027-01-01",
+        day: "1 gennaio",
+        question: "Porto dodici mesi tutti da vivere.",
+        options: ["Befana", "Nuovo anno", "Vacanza", "Weekend"],
+        answer: "Nuovo anno"
+      },
+      {
+        date: "2027-01-02",
+        day: "2 gennaio",
+        question: "Sono contagiosa quando tutti si divertono.",
+        options: ["Tosse", "Risata", "Canzone", "Danza"],
+        answer: "Risata"
+      },
+      {
+        date: "2027-01-03",
+        day: "3 gennaio",
+        question: "Ho porte, finestre e accolgo la famiglia.",
+        options: ["Slitta", "Casa", "Piazza", "Tenda"],
+        answer: "Casa"
+      },
+      {
+        date: "2027-01-04",
+        day: "4 gennaio",
+        question: "Cresco con piccoli gesti di cura.",
+        options: ["Neve", "Affetto", "Albero", "Regalo"],
+        answer: "Affetto"
+      },
+      {
+        date: "2027-01-05",
+        day: "5 gennaio",
+        question: "Arrivo con la scopa e riempio le calze.",
+        options: ["Babbo Natale", "Renna", "Befana", "Elfo"],
+        answer: "Befana"
+      }
     ];
 
     let player = '', progress = {};
@@ -118,27 +193,30 @@
       p.textContent = t.question;
       $('question').append(p);
 
-      const inp = document.createElement('input');
-      inp.placeholder = 'Scrivi la risposta';
-      inp.setAttribute('aria-label', 'Risposta');
-
-      const btn = document.createElement('button');
-      btn.textContent = 'Conferma';
+      const optsDiv = document.createElement('div');
+      optsDiv.className = 'options';
 
       const msg = document.createElement('p');
+      msg.style.fontWeight = 'bold';
 
-      btn.onclick = () => {
-        if (inp.value.trim().toLocaleLowerCase('it-IT') === t.answer.toLocaleLowerCase('it-IT')) {
-          progress[t.date] = true;
-          try { localStorage.setItem(key(), JSON.stringify(progress)); } catch (e) {}
-          report('complete', t.date);
-          render();
-        } else {
-          msg.textContent = '❌ Riprova!';
-        }
-      };
+      for (const opt of t.options) {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = '👉 ' + opt;
+        btn.onclick = () => {
+          if (opt === t.answer) {
+            progress[t.date] = true;
+            try { localStorage.setItem(key(), JSON.stringify(progress)); } catch (e) {}
+            report('complete', t.date);
+            render();
+          } else {
+            msg.textContent = '❌ Risposta sbagliata, riprova!';
+          }
+        };
+        optsDiv.append(btn);
+      }
 
-      $('question').append(inp, btn, msg);
+      $('question').append(optsDiv, msg);
     }
 
     $('start').onclick = () => {
@@ -184,6 +262,3 @@
         msg.textContent = '⚠️ ' + e.message;
       }
     };
-  </script>
-</body>
-</html>
