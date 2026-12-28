@@ -16,25 +16,35 @@
   const reset = document.createElement('button'); reset.type='button';reset.textContent='🗑️ Azzera risposte';
   const xpLabel=document.createElement('label');xpLabel.textContent='XP bonus da aggiungere (1-10000)';
   const amount=document.createElement('input');amount.type='number';amount.min='1';amount.max='10000';amount.value='100';amount.style.maxWidth='130px';
-  const bonus=document.createElement('button');bonus.type='button';bonus.textContent='⭐ Assegna XP';
+  const bonus=document.createElement('button');bonus.type='button';bonus.textContent='⭐ Assegna al giocatore';bonus.style.marginLeft='8px';
+  const bonusAll=document.createElement('button');bonusAll.type='button';bonusAll.textContent='🎁 Assegna a TUTTI';bonusAll.style.marginLeft='8px';
   const status=document.createElement('p');status.setAttribute('aria-live','polite');
-  box.append(title,label,choose,dayLabel,day,reset,xpLabel,amount,bonus,status);
+  box.append(title,label,choose,dayLabel,day,reset,xpLabel,amount,bonus,bonusAll,status);
   results.after(box);box.hidden=true;
+
   async function send(action,extra) {
-    if (!choose.value) return;
+    if (action !== 'bonusAll' && !choose.value) return;
     const name=choose.value;
-    const description=action==='reset' ? 'azzerare '+(extra.day==='all'?'tutte le giornate':extra.day)+' di '+name : 'assegnare '+extra.amount+' XP a '+name;
+    const description = action==='reset'
+      ? 'azzerare '+(extra.day==='all'?'tutte le giornate':extra.day)+' di '+name
+      : action==='bonusAll'
+        ? 'assegnare '+extra.amount+' XP a TUTTI i partecipanti'
+        : 'assegnare '+extra.amount+' XP a '+name;
     if (!confirm('Vuoi davvero '+description+'?')) return;
     status.textContent='Salvataggio...';
     try {
-      const r=await fetch('/api/admin',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('secret').value},body:JSON.stringify({name,action,...extra})});
+      const payload = action==='bonusAll' ? {action,...extra} : {name,action,...extra};
+      const r=await fetch('/api/admin',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('secret').value},body:JSON.stringify(payload)});
       const j=await r.json();if(!r.ok)throw Error(j.error||'Errore server');
-      status.textContent='✅ Operazione completata';
+      status.textContent = action==='bonusAll' ? '✅ '+extra.amount+' XP assegnati a tutti ('+(j.count||0)+' giocatori)!' : '✅ Operazione completata';
       load.click();
     } catch(e) { status.textContent='⚠️ '+e.message; }
   }
+
   reset.addEventListener('click',()=>send('reset',{day:day.value}));
   bonus.addEventListener('click',()=>{const n=Number(amount.value);if(!Number.isInteger(n)||n<1||n>10000){status.textContent='Inserisci da 1 a 10000 XP';return;}send('bonus',{amount:n});});
+  bonusAll.addEventListener('click',()=>{const n=Number(amount.value);if(!Number.isInteger(n)||n<1||n>10000){status.textContent='Inserisci da 1 a 10000 XP';return;}send('bonusAll',{amount:n});});
+
   load.addEventListener('click',async()=>{
     box.hidden=true;
     try {
@@ -46,6 +56,7 @@
       box.hidden=false;
     } catch(e) { console.warn(e); }
   });
+
   // Al login recupera gli azzeramenti e gli XP bonus dal server.
   start.addEventListener('click',async()=>{
     const name=$('name').value.trim();if(name.length<2)return;
