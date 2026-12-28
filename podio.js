@@ -1,5 +1,4 @@
 (() => {
-  // Stili del podio integrati nel tema natalizio del sito
   const style = document.createElement('style');
   style.textContent = `
     .xp-podium-wrapper {
@@ -15,7 +14,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      min-width: 200px;
+      min-width: 210px;
       opacity: 0;
       transform: translateY(15px);
       transition: all 0.7s ease;
@@ -33,6 +32,7 @@
       justify-content: space-between;
       align-items: center;
       font-size: 0.95rem;
+      color: #1e293b;
       box-shadow: 0 2px 5px rgba(0,0,0,0.08);
     }
     .xp-podium-stage {
@@ -58,7 +58,7 @@
     }
     .xp-avatar { font-size: 2rem; line-height: 1.1; }
     .xp-name { font-weight: bold; font-size: 0.95rem; text-align: center; word-break: break-word; }
-    .xp-score { font-size: 0.8rem; color: #7c2d12; font-weight: 600; margin-bottom: 6px; }
+    .xp-score { font-size: 0.85rem; color: #b45309; font-weight: 700; margin-bottom: 6px; }
     .xp-step {
       width: 100%;
       border-radius: 10px 10px 0 0;
@@ -106,22 +106,16 @@
   }
 
   async function initPodium() {
-    // Cerca il titolo della classifica nella pagina
-    const headings = Array.from(document.querySelectorAll('h2, h3'));
-    const targetHeading = headings.find(h => h.textContent.includes('Classifica dei giocatori'));
+    // Trova il nuovo titolo "Classifica Generale XP"
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3'));
+    const targetHeading = headings.find(h => h.textContent.includes('Classifica Generale XP'));
     if (!targetHeading) return;
 
-    // Crea il contenitore del podio subito sotto il titolo
     let container = document.getElementById('xp-podium-root');
     if (!container) {
       container = document.createElement('div');
       container.id = 'xp-podium-root';
       targetHeading.after(container);
-      // Nasconde la vecchia lista testuale se presente subito dopo
-      const nextEl = container.nextElementSibling;
-      if (nextEl && (nextEl.tagName === 'UL' || nextEl.tagName === 'OL' || nextEl.id?.includes('rank') || nextEl.id?.includes('leader'))) {
-        nextEl.style.display = 'none';
-      }
     }
 
     let players = [];
@@ -136,7 +130,7 @@
     }
 
     if (players.length === 0) {
-      container.innerHTML = '<p style="text-align:center;">🎄 Nessun giocatore in classifica ancora!</p>';
+      container.innerHTML = '<p style="text-align:center;">🎄 Nessun punteggio registrato ancora!</p>';
       return;
     }
 
@@ -207,6 +201,8 @@
       rightList?.classList.add('visible');
     }, 3600);
   }
+
+  window.reloadXPPodium = initPodium;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initPodium);
