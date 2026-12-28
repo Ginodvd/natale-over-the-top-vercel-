@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const results = $('results'), load = $('load'), start = $('start');
   if (!results || !load || !start) return;
+
   const box = document.createElement('section');
   box.style.cssText = 'padding:12px;background:#fff1cf;border-radius:10px;margin-top:14px';
   const title = document.createElement('h3'); title.textContent = '👑 Gestione risposte e XP bonus';
@@ -19,7 +20,14 @@
   const bonus=document.createElement('button');bonus.type='button';bonus.textContent='⭐ Assegna al giocatore';bonus.style.marginLeft='8px';
   const bonusAll=document.createElement('button');bonusAll.type='button';bonusAll.textContent='🎁 Assegna a TUTTI';bonusAll.style.marginLeft='8px';
   const status=document.createElement('p');status.setAttribute('aria-live','polite');
-  box.append(title,label,choose,dayLabel,day,reset,xpLabel,amount,bonus,bonusAll,status);
+
+  const xpBoard = document.createElement('div');
+  xpBoard.style.cssText = 'margin-top:16px;padding-top:12px;border-top:2px dashed #d6b35f';
+  const xpTitle = document.createElement('h3'); xpTitle.textContent = '📊 Classifica XP Provvisoria (Solo Admin)';
+  const xpList = document.createElement('div');
+  xpBoard.append(xpTitle, xpList);
+
+  box.append(title,label,choose,dayLabel,day,reset,xpLabel,amount,bonus,bonusAll,status,xpBoard);
   results.after(box);box.hidden=true;
 
   async function send(action,extra) {
@@ -51,8 +59,45 @@
       const r=await fetch('/api/admin',{headers:{Authorization:'Bearer '+$('secret').value}});
       if(!r.ok)return;
       const j=await r.json();
+      const players = j.players || [];
+
       choose.replaceChildren();
-      (j.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.name;o.textContent=p.name+' • '+(p.bonusXP||0)+' XP bonus';choose.append(o);});
+      players.forEach(p=>{
+        const o=document.createElement('option');
+        o.value=p.name;
+        o.textContent=p.name+' • '+(p.bonusXP||0)+' XP bonus';
+        choose.append(o);
+      });
+
+      // Genera la classifica provvisoria ordinata per XP totali
+      xpList.replaceChildren();
+      const ranked = players.map(p => {
+        const gameXP = Number(p.gameXP) || 0;
+        const bonusXP = Number(p.bonusXP) || 0;
+        return {
+          name: p.name,
+          avatar: p.avatar || '🎅',
+          gameXP,
+          bonusXP,
+          total: gameXP + bonusXP
+        };
+      }).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'it'));
+
+      if (!ranked.length) {
+        xpList.textContent = 'Nessun giocatore registrato.';
+      } else {
+        let pos = 0, prev = -1;
+        ranked.forEach((p, idx) => {
+          if (p.total !== prev) pos = idx + 1;
+          prev = p.total;
+          const medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : '⭐';
+          const row = document.createElement('div');
+          row.style.cssText = 'padding:8px 10px;background:#fff9e9;border:1px solid #d6b35f;border-radius:8px;margin:6px 0';
+          row.textContent = `${medal} ${pos}° ${p.avatar} ${p.name} — ${p.total} XP totali (${p.gameXP} gioco + ${p.bonusXP} bonus)`;
+          xpList.append(row);
+        });
+      }
+
       box.hidden=false;
     } catch(e) { console.warn(e); }
   });
