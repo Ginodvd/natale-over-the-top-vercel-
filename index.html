@@ -280,7 +280,34 @@
           });
           msg.textContent = 'Partecipanti: ' + players.length;
           for (const p of players) {
-            adminRow(out, (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.count + ' completati • ' + p.due + ' arretrati • Ultima attività: ' + p.last);
+            const wrapper = document.createElement('div');
+            wrapper.className = 'admin-row';
+            const detail = document.createElement('span');
+            detail.textContent = (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.count + ' completati • ' + p.due + ' arretrati • Ultima attività: ' + p.last;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.textContent = '🗑️ Elimina';
+            del.style.marginLeft = '12px';
+            del.setAttribute('aria-label', 'Elimina giocatore ' + p.name);
+            del.onclick = async () => {
+              if (!confirm('Eliminare ' + p.name + ' e tutti i suoi progressi dal server? Questa operazione non si può annullare.')) return;
+              del.disabled = true;
+              try {
+                const response = await fetch('/api/admin', {
+                  method: 'DELETE',
+                  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + $('secret').value },
+                  body: JSON.stringify({ name: p.name })
+                });
+                const data = await response.json();
+                if (!response.ok) throw Error(data.error || 'Eliminazione non riuscita');
+                $('load').click();
+              } catch (err) {
+                msg.textContent = '⚠️ ' + err.message;
+                del.disabled = false;
+              }
+            };
+            wrapper.append(detail, del);
+            out.append(wrapper);
           }
           const sorted = [...players].sort((a,b) => b.count - a.count || a.name.localeCompare(b.name, 'it'));
           let position = 0, previous = -1;
