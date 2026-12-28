@@ -36,6 +36,7 @@
   <header>
     <h1>🎄 Il Natale dei Giochi Misteriosi 🎄</h1>
     <p>Una magica avventura in famiglia • OVER THE TOP! 💥❤️</p>
+    <audio id="christmasAudio" src="/natale.mp3" preload="auto" loop></audio>
     <div class="music-controls" aria-label="Controlli musica natalizia">
       <button type="button" id="musicToggle">🎶 Attiva musica</button>
       <label for="musicVolume">🔉 Volume</label>
@@ -90,101 +91,37 @@
 
   <script>
     const $ = id => document.getElementById(id);
-    // Carillon natalizio originale, sintetizzato nel browser: nessun file audio esterno.
-    let musicCtx = null, musicTimer = null, musicOn = false, noteIndex = 0;
-    const melody = [
-      [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1],[587,1],[659,4],
-      [698,1],[698,1],[698,1],[698,1],[698,1],[659,1],[659,1],[659,1],[659,1],[587,1],[587,1],[659,1],[587,2],[784,2],
-      [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1],[587,1],[659,4],
-      [698,1],[698,1],[698,1],[698,1],[698,1],[659,1],[659,1],[659,1],[784,1],[784,1],[698,1],[587,1],[523,4]
-    ];
-    let musicNext = 0;
-    function chime(freq, start, duration) {
-      const osc = musicCtx.createOscillator();
-      const gain = musicCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      const vol = Number($('musicVolume').value) / 100;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.14), start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(gain).connect(musicCtx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
+    const music = document.getElementById('christmasAudio');
+    const toggle = document.getElementById('musicToggle');
+    const volume = document.getElementById('musicVolume');
+    const status = document.getElementById('musicStatus');
+    music.volume = 0.25;
+    function updateMusicButton() {
+      toggle.textContent = music.paused ? '🎶 Attiva musica' : '⏸️ Ferma musica';
     }
-    function scheduleMusic() {
-      if (!musicOn || !musicCtx) return;
-      while (musicNext < musicCtx.currentTime + 0.25) {
-        const [freq, beats] = melody[noteIndex];
-        const length = beats * 0.23;
-        if (Number($('musicVolume').value) > 0) chime(freq, musicNext, Math.max(0.08, length * 0.82));
-        musicNext += length;
-        noteIndex = (noteIndex + 1) % melody.length;
-      }
-    }
-    $('musicToggle').addEventListener('click', async () => {
-      if (musicOn) {
-        musicOn = false;
-        clearInterval(musicTimer);
-        musicTimer = null;
-        if (musicCtx) await musicCtx.close();
-        musicCtx = null;
-        $('musicToggle').textContent = '🎶 Attiva musica';
-        $('musicStatus').textContent = 'Musica disattivata';
-        return;
-      }
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) {
-        $('musicStatus').textContent = 'Audio non supportato su questo dispositivo';
-        return;
-      }
+    async function playMusic() {
       try {
-        musicCtx = new AudioContextClass();
-        await musicCtx.resume();
-        noteIndex = 0;
-        musicNext = musicCtx.currentTime + 0.05;
-        musicOn = true;
-        scheduleMusic();
-        musicTimer = setInterval(scheduleMusic, 100);
-        $('musicToggle').textContent = '⏸️ Ferma musica';
-        $('musicStatus').textContent = 'Carillon attivo';
+        await music.play();
+        status.textContent = '🎵 Musica natalizia attiva';
       } catch (err) {
-        musicOn = false;
-        $('musicStatus').textContent = 'Impossibile avviare la musica';
+        status.textContent = '🎶 Tocca la pagina per avviare la musica';
       }
-    });
-    // Prova l'avvio all'apertura; se il browser lo blocca, parte al primo tocco sul gioco.
-    async function autoStartMusic() {
-      const AudioClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioClass) return;
-      try {
-        musicCtx = new AudioClass();
-        await musicCtx.resume();
-        if (musicCtx.state !== 'running') {
-          await musicCtx.close();
-          musicCtx = null;
-          $('musicStatus').textContent = '🎶 Tocca il gioco per avviare la musica';
-          return;
-        }
-        musicOn = true;
-        noteIndex = 0;
-        musicNext = musicCtx.currentTime + 0.05;
-        scheduleMusic();
-        musicTimer = setInterval(scheduleMusic, 100);
-        $('musicToggle').textContent = '⏸️ Ferma musica';
-        $('musicStatus').textContent = 'Carillon attivo';
-      } catch (e) {
-        musicOn = false;
-        musicCtx = null;
-        $('musicStatus').textContent = '🎶 Tocca il gioco per avviare la musica';
-      }
+      updateMusicButton();
     }
-    autoStartMusic();
-    document.addEventListener('pointerdown', function startOnInteraction(e) {
-      document.removeEventListener('pointerdown', startOnInteraction, true);
-      if (!musicOn && e.target !== $('musicToggle') && !($('musicToggle').contains(e.target))) {
-        $('musicToggle').click();
-      }
+    toggle.addEventListener('click', () => {
+      if (music.paused) playMusic();
+      else { music.pause(); status.textContent = 'Musica in pausa'; updateMusicButton(); }
+    });
+    volume.addEventListener('input', () => { music.volume = Number(volume.value) / 100; });
+    music.addEventListener('error', () => {
+      status.textContent = '⚠️ File natale.mp3 non trovato o non riproducibile';
+    });
+    music.addEventListener('play', updateMusicButton);
+    music.addEventListener('pause', updateMusicButton);
+    playMusic();
+    document.addEventListener('pointerdown', function firstTouch(e) {
+      document.removeEventListener('pointerdown', firstTouch, true);
+      if (music.paused && e.target !== toggle) playMusic();
     }, true);
     const tasks = [
       {
