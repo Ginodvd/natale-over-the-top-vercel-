@@ -22,6 +22,11 @@
     label { display: block; margin: 12px 0 4px; font-weight: bold; }
     summary { cursor: pointer; font-weight: bold; font-size: 18px; }
     [hidden] { display: none !important; }
+    .finale { background: linear-gradient(145deg,#fff4c4,#ffe2a5); border: 2px solid #c9942d; padding: 18px; border-radius: 14px; text-align: center; }
+    .finale p { line-height: 1.6; }
+    .confetto { position: fixed; top: -30px; pointer-events: none; z-index: 100; animation: fall 3s linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(680deg); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .confetto { animation: none; display: none; } }
     footer { text-align: center; color: #fff; padding: 25px; }
   </style>
 </head>
@@ -182,6 +187,47 @@
       }
     }
 
+    function festa() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('span');
+        el.className = 'confetto';
+        el.textContent = ['🎊','✨','🎄','⭐','💛'][i % 5];
+        el.style.left = Math.random() * 95 + 'vw';
+        el.style.animationDelay = Math.random() * 1.2 + 's';
+        el.style.fontSize = (16 + Math.random() * 15) + 'px';
+        document.body.append(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+    }
+    function showFinale() {
+      const wrap = document.createElement('div');
+      wrap.className = 'finale';
+      const title = document.createElement('h2');
+      title.textContent = '✨ MISSIONE COMPIUTA! ✨';
+      wrap.append(title);
+      const lines = [
+        'Oggi, 6 gennaio, rileggiamo insieme il messaggio del 25 dicembre, quello da cui è iniziata la nostra avventura.',
+        'Hai attraversato dodici giorni di misteri, risate e piccoli enigmi.',
+        'Ogni risposta ti ha portato un passo più vicino al vero tesoro.',
+        'Ma il tesoro non era nascosto sotto l’albero, né dentro un regalo.',
+        'Era proprio qui, davanti ai tuoi occhi.',
+        '💛 Il vero regalo del Natale è la famiglia, il tempo trascorso insieme e i ricordi che resteranno per sempre.',
+        '🏆 Congratulazioni! Hai conquistato il titolo di Custode della Magia del Natale!',
+        '🎄 Famiglia OVER THE TOP, missione compiuta!'
+      ];
+      for (const line of lines) {
+        const p = document.createElement('p');
+        p.textContent = line;
+        wrap.append(p);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '🎊 Festeggiamo!';
+      btn.onclick = festa;
+      wrap.append(btn);
+      $('question').replaceChildren(wrap);
+    }
     function render() {
       $('days').replaceChildren();
       for (const t of tasks) {
@@ -194,9 +240,12 @@
       const t = tasks.find(t => t.date <= today() && !progress[t.date]);
       $('question').replaceChildren();
       const h = document.createElement('h2');
-      h.textContent = t ? '🧩 ' + t.day : today() < '2026-12-25' ? 'Il gioco inizia il 25 dicembre!' : today() >= '2027-01-06' ? '🎁 È arrivata la sfida finale!' : '✅ Hai completato tutte le sfide disponibili!';
+      h.textContent = t ? '🧩 ' + t.day : today() < '2026-12-25' ? 'Il gioco inizia il 25 dicembre!' : today() >= '2027-01-06' && tasks.every(task => progress[task.date]) ? '🎁 Grande finale!'  : '✅ Hai completato tutte le sfide disponibili!';
       $('question').append(h);
-      if (!t) return;
+      if (!t) {
+        if (today() >= '2027-01-06' && tasks.every(task => progress[task.date])) showFinale();
+        return;
+      }
 
       const p = document.createElement('p');
       p.textContent = t.question;
