@@ -29,6 +29,8 @@
     .music-controls button:hover { background:#ffe3a1; }
     .mystery { background: linear-gradient(145deg,#fff3ce,#ffe1ac); border: 2px solid #c9942d; padding: 18px; border-radius: 14px; text-align: center; }
     .mystery p { line-height: 1.6; }
+    .xp-rank-row { padding: 12px; border: 1px solid #d6b35f; border-radius: 10px; background: #fff1cf; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .xp-rank-row.top1 { background: linear-gradient(135deg, #ffe89e, #ffd25a); border: 2px solid #c9942d; font-weight: bold; }
     footer { text-align: center; color: #fff; padding: 25px; }
   </style>
 </head>
@@ -90,6 +92,11 @@
       </section>
       <section class="box" id="question"></section>
     </div>
+
+    <section class="box" id="publicXpBoard">
+      <h2>🏆 Classifica Generale XP</h2>
+      <div id="publicXpContent"></div>
+    </section>
 
     <p style="color:#fff; font-size:14px;">ℹ️ I nomi non sono verificati. Le date si basano sull'orologio del dispositivo. L'area admin registra le attività inviate dal sito.</p>
   </main>
@@ -250,12 +257,49 @@
         await fetch('/api/activity', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: player, type, day })
+          body: JSON.stringify({ name: player, type, day, xp: xpData.xp, avatar: xpData.avatar })
         });
       } catch (e) {
         console.warn('Non sincronizzato');
       }
     }
+
+    async function renderPublicXpBoard() {
+      const container = $('publicXpContent');
+      if (!container) return;
+      if (today() < '2027-01-06') {
+        container.innerHTML = '<div class="mystery"><p>🔒 <strong>Classifica XP bloccata!</strong></p><p>I punteggi XP di tutta la famiglia sono segreti e si sbloccheranno automaticamente il <strong>6 gennaio</strong> per il gran finale!</p></div>';
+        return;
+      }
+      container.textContent = 'Caricamento classifica ufficiale...';
+      try {
+        const r = await fetch('/api/activity?leaderboard=1');
+        const j = await r.json();
+        if (!r.ok || !Array.isArray(j.leaderboard)) throw Error('Errore');
+        container.replaceChildren();
+        if (!j.leaderboard.length) {
+          container.textContent = 'Nessun giocatore registrato.';
+          return;
+        }
+        let pos = 0, prevXP = -1;
+        j.leaderboard.forEach((p, idx) => {
+          if (p.totalXP !== prevXP) pos = idx + 1;
+          prevXP = p.totalXP;
+          const medal = pos === 1 ? '👑 1°' : pos === 2 ? '🥈 2°' : pos === 3 ? '🥉 3°' : '⭐ ' + pos + '°';
+          const row = document.createElement('div');
+          row.className = 'xp-rank-row' + (pos === 1 ? ' top1' : '');
+          const left = document.createElement('span');
+          left.textContent = medal + ' ' + p.avatar + ' ' + p.name;
+          const right = document.createElement('span');
+          right.textContent = p.totalXP + ' XP' + (p.bonusXP > 0 ? ' (di cui ' + p.bonusXP + ' bonus)' : '');
+          row.append(left, right);
+          container.append(row);
+        });
+      } catch (e) {
+        container.textContent = '⚠️ Impossibile caricare la classifica al momento.';
+      }
+    }
+    renderPublicXpBoard();
 
     const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
     function showMystery() {
