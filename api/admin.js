@@ -6,7 +6,7 @@ const redis = new Redis({
 });
 
 export default async function handler(req, res) {
-  if (req.method !== 'GET') {
+  if (!['GET', 'DELETE'].includes(req.method)) {
     return res.status(405).json({ error: 'Metodo non consentito' });
   }
 
@@ -17,6 +17,21 @@ export default async function handler(req, res) {
 
   if (req.headers.authorization !== 'Bearer ' + pass) {
     return res.status(401).json({ error: 'Password errata' });
+  }
+
+  if (req.method === 'DELETE') {
+    const name = String(req.body?.name || '').trim();
+    if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
+    try {
+      const key = 'player:' + encodeURIComponent(name.toLowerCase());
+      const existing = await redis.get(key);
+      if (!existing) return res.status(404).json({ error: 'Giocatore non trovato' });
+      await redis.del(key);
+      return res.status(200).json({ ok: true });
+    } catch (e) {
+      console.error(e);
+      return res.status(503).json({ error: 'Archivio non disponibile' });
+    }
   }
 
   try {
