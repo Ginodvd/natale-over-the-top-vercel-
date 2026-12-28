@@ -66,6 +66,7 @@
       <section class="box">
         <h2 id="welcome"></h2>
         <button id="switch">Cambia giocatore</button>
+        <p id="medal" style="font-weight:bold"></p>
         <div class="days" id="days"></div>
       </section>
       <section class="box" id="question"></section>
@@ -184,6 +185,7 @@
       }
     }
 
+    const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
     function showMystery() {
       const box = document.createElement('div');
       box.className = 'mystery';
@@ -208,6 +210,9 @@
       $('question').replaceChildren(box);
     }
     function render() {
+      const count = tasks.filter(t => progress[t.date]).length;
+      const medal = count >= 12 ? '👑 Leggenda OVER THE TOP' : count >= 9 ? '🥇 Maestro del Natale' : count >= 6 ? '🥈 Esperto Natalizio' : count >= 3 ? '🥉 Apprendista Elfo' : '🌟 Aspirante Elfo';
+      $('medal').textContent = '🏅 ' + medal + ' • ' + count + '/12 giornate completate';
       $('days').replaceChildren();
       for (const t of tasks) {
         const div = document.createElement('div');
@@ -226,8 +231,15 @@
         return;
       }
 
+      const stepKey = 'natale-stage-' + player.toLowerCase() + '-' + t.date;
+      let stage = Number(localStorage.getItem(stepKey) || 0);
+      if (![0,1,2].includes(stage)) stage = 0;
+      const extra = extraGames[tasks.indexOf(t)];
+      const stepLabel = document.createElement('p');
+      stepLabel.textContent = '🎯 Prova ' + (stage + 1) + ' di 3';
+      $('question').append(stepLabel);
       const p = document.createElement('p');
-      p.textContent = t.question;
+      p.textContent = stage === 0 ? t.question : stage === 1 ? extra.question : extra.tf;
       $('question').append(p);
 
       const optsDiv = document.createElement('div');
@@ -236,15 +248,22 @@
       const msg = document.createElement('p');
       msg.style.fontWeight = 'bold';
 
-      for (const opt of t.options) {
+      const choices = stage === 0 ? t.options : stage === 1 ? extra.options : ['Vero', 'Falso'];
+      const correct = stage === 0 ? t.answer : stage === 1 ? extra.answer : extra.truth ? 'Vero' : 'Falso';
+      for (const opt of choices) {
         const btn = document.createElement('button');
         btn.className = 'opt-btn';
         btn.textContent = '👉 ' + opt;
         btn.onclick = () => {
-          if (opt === t.answer) {
-            progress[t.date] = true;
-            try { localStorage.setItem(key(), JSON.stringify(progress)); } catch (e) {}
-            report('complete', t.date);
+          if (opt === correct) {
+            if (stage < 2) {
+              localStorage.setItem(stepKey, String(stage + 1));
+            } else {
+              localStorage.removeItem(stepKey);
+              progress[t.date] = true;
+              try { localStorage.setItem(key(), JSON.stringify(progress)); } catch (e) {}
+              report('complete', t.date);
+            }
             render();
           } else {
             msg.textContent = '❌ Risposta sbagliata, riprova!';
