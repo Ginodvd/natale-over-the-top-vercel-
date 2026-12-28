@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Il Natale dei Giochi Misteriosi</title>
   <style>
-    body { font: 17px system-ui, sans-serif; background: linear-gradient(135deg, #173d2e, #8b202e); margin: 0; color: #2e2c26; min-height: 100vh; }
+    body { font: 17px system-ui, sans-serif; background: linear-gradient(135deg, #173d2e, #8b202e); margin: 0; color: #2e2c26; min-height: 100vh; overflow-x: hidden; }
     header { background: #a52836; color: #fff5d0; text-align: center; padding: 32px 12px; border-bottom: 5px solid #e4b75c; }
     h1 { font-family: Georgia, serif; font-size: clamp(24px, 5vw, 40px); margin: 0 0 8px; }
-    main { max-width: 760px; margin: 20px auto; padding: 0 15px; }
+    main { max-width: 960px; margin: 20px auto; padding: 0 15px; }
     .box { background: #fff9e9; border: 3px solid #d6b35f; border-radius: 16px; padding: 22px; margin: 18px 0; box-shadow: 0 8px 25px #0004; }
     button, input { font: inherit; padding: 12px; border-radius: 9px; border: 2px solid #b65b5b; }
     button { background: #a52836; color: white; cursor: pointer; margin: 6px 0; font-weight: bold; }
@@ -29,8 +29,89 @@
     .music-controls button:hover { background:#ffe3a1; }
     .mystery { background: linear-gradient(145deg,#fff3ce,#ffe1ac); border: 2px solid #c9942d; padding: 18px; border-radius: 14px; text-align: center; }
     .mystery p { line-height: 1.6; }
-    .xp-rank-row { padding: 12px; border: 1px solid #d6b35f; border-radius: 10px; background: #fff1cf; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .xp-rank-row.top1 { background: linear-gradient(135deg, #ffe89e, #ffd25a); border: 2px solid #c9942d; font-weight: bold; }
+
+    /* STILI PODIO ANIMATO */
+    .xp-podium-wrapper {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 18px;
+      margin: 15px auto 5px;
+      flex-wrap: wrap;
+    }
+    .xp-side-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 215px;
+      opacity: 0;
+      transform: translateY(15px);
+      transition: all 0.7s ease;
+    }
+    .xp-side-list.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .xp-side-row {
+      background: #fff1cf;
+      border: 2px solid #d6b35f;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+    .xp-podium-stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      min-height: 270px;
+      padding-top: 35px;
+    }
+    .xp-spot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 118px;
+      opacity: 0;
+      transform: translateY(45px) scale(0.85);
+      transition: all 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .xp-spot.reveal {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .xp-avatar { font-size: 2rem; line-height: 1.1; }
+    .xp-name { font-weight: bold; font-size: 0.95rem; text-align: center; word-break: break-word; }
+    .xp-score { font-size: 0.85rem; color: #8b202e; font-weight: 700; margin-bottom: 6px; text-align: center; }
+    .xp-step {
+      width: 100%;
+      border-radius: 12px 12px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    }
+    .xp-second .xp-step { height: 115px; background: linear-gradient(180deg, #94a3b8, #64748b); }
+    .xp-first .xp-step { height: 165px; background: linear-gradient(180deg, #facc15, #ca8a04); box-shadow: 0 0 20px rgba(250,204,21,0.55); }
+    .xp-third .xp-step { height: 85px; background: linear-gradient(180deg, #d97706, #92400e); }
+    .xp-particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 1.7rem;
+      z-index: 9999;
+      animation: xpFly 1.7s ease-out forwards;
+    }
+    @keyframes xpFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.5) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(360deg); }
+    }
     footer { text-align: center; color: #fff; padding: 25px; }
   </style>
 </head>
@@ -94,7 +175,7 @@
     </div>
 
     <section class="box" id="publicXpBoard">
-      <h2>🏆 Classifica Generale XP</h2>
+      <h2 style="text-align:center;">🏆 Classifica Generale XP 🏆</h2>
       <div id="publicXpContent"></div>
     </section>
 
@@ -137,91 +218,20 @@
       document.removeEventListener('pointerdown', firstTouch, true);
       if (music.paused && e.target !== toggle) playMusic();
     }, true);
+
     const tasks = [
-      {
-        date: "2026-12-25",
-        day: "25 dicembre",
-        question: "Quale albero si decora con palline e luci?",
-        options: ["Pino marittimo", "Albero di Natale", "Quercia secolare", "Ulivo"],
-        answer: "Albero di Natale"
-      },
-      {
-        date: "2026-12-26",
-        day: "26 dicembre",
-        question: "Sono avvolto nella carta e nascondo una sorpresa.",
-        options: ["Panettone", "Regalo", "Camino", "Presepe"],
-        answer: "Regalo"
-      },
-      {
-        date: "2026-12-27",
-        day: "27 dicembre",
-        question: "Illuminiamo alberi e finestre.",
-        options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"],
-        answer: "Luci natalizie"
-      },
-      {
-        date: "2026-12-28",
-        day: "28 dicembre",
-        question: "Sono soffice, con uvetta e canditi.",
-        options: ["Pandoro", "Torrone", "Panettone", "Ciambellone"],
-        answer: "Panettone"
-      },
-      {
-        date: "2026-12-29",
-        day: "29 dicembre",
-        question: "Ho numeri, cartelle e premi.",
-        options: ["Mercante in fiera", "Tombola", "Scacchi", "Briscola"],
-        answer: "Tombola"
-      },
-      {
-        date: "2026-12-30",
-        day: "30 dicembre",
-        question: "Vivo nella memoria e riporto a momenti felici.",
-        options: ["Calendario", "Orologio", "Ricordo", "Biglietto"],
-        answer: "Ricordo"
-      },
-      {
-        date: "2026-12-31",
-        day: "31 dicembre",
-        question: "Dieci, nove, otto... cosa sono?",
-        options: ["Conto alla rovescia", "Tabellina", "Filastrocca", "Indovinello"],
-        answer: "Conto alla rovescia"
-      },
-      {
-        date: "2027-01-01",
-        day: "1 gennaio",
-        question: "Porto dodici mesi tutti da vivere.",
-        options: ["Befana", "Nuovo anno", "Vacanza", "Weekend"],
-        answer: "Nuovo anno"
-      },
-      {
-        date: "2027-01-02",
-        day: "2 gennaio",
-        question: "Sono contagiosa quando tutti si divertono.",
-        options: ["Tosse", "Risata", "Canzone", "Danza"],
-        answer: "Risata"
-      },
-      {
-        date: "2027-01-03",
-        day: "3 gennaio",
-        question: "Ho porte, finestre e accolgo la famiglia.",
-        options: ["Slitta", "Casa", "Piazza", "Tenda"],
-        answer: "Casa"
-      },
-      {
-        date: "2027-01-04",
-        day: "4 gennaio",
-        question: "Cresco con piccoli gesti di cura.",
-        options: ["Neve", "Affetto", "Albero", "Regalo"],
-        answer: "Affetto"
-      },
-      {
-        date: "2027-01-05",
-        day: "5 gennaio",
-        question: "Arrivo con la scopa e riempio le calze.",
-        options: ["Babbo Natale", "Renna", "Befana", "Elfo"],
-        answer: "Befana"
-      }
+      { date: "2026-12-25", day: "25 dicembre", question: "Quale albero si decora con palline e luci?", options: ["Pino marittimo", "Albero di Natale", "Quercia secolare", "Ulivo"], answer: "Albero di Natale" },
+      { date: "2026-12-26", day: "26 dicembre", question: "Sono avvolto nella carta e nascondo una sorpresa.", options: ["Panettone", "Regalo", "Camino", "Presepe"], answer: "Regalo" },
+      { date: "2026-12-27", day: "27 dicembre", question: "Illuminiamo alberi e finestre.", options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"], answer: "Luci natalizie" },
+      { date: "2026-12-28", day: "28 dicembre", question: "Sono soffice, con uvetta e canditi.", options: ["Pandoro", "Torrone", "Panettone", "Ciambellone"], answer: "Panettone" },
+      { date: "2026-12-29", day: "29 dicembre", question: "Ho numeri, cartelle e premi.", options: ["Mercante in fiera", "Tombola", "Scacchi", "Briscola"], answer: "Tombola" },
+      { date: "2026-12-30", day: "30 dicembre", question: "Vivo nella memoria e riporto a momenti felici.", options: ["Calendario", "Orologio", "Ricordo", "Biglietto"], answer: "Ricordo" },
+      { date: "2026-12-31", day: "31 dicembre", question: "Dieci, nove, otto... cosa sono?", options: ["Conto alla rovescia", "Tabellina", "Filastrocca", "Indovinello"], answer: "Conto alla rovescia" },
+      { date: "2027-01-01", day: "1 gennaio", question: "Porto dodici mesi tutti da vivere.", options: ["Befana", "Nuovo anno", "Vacanza", "Weekend"], answer: "Nuovo anno" },
+      { date: "2027-01-02", day: "2 gennaio", question: "Sono contagiosa quando tutti si divertono.", options: ["Tosse", "Risata", "Canzone", "Danza"], answer: "Risata" },
+      { date: "2027-01-03", day: "3 gennaio", question: "Ho porte, finestre e accolgo la famiglia.", options: ["Slitta", "Casa", "Piazza", "Tenda"], answer: "Casa" },
+      { date: "2027-01-04", day: "4 gennaio", question: "Cresco con piccoli gesti di cura.", options: ["Neve", "Affetto", "Albero", "Regalo"], answer: "Affetto" },
+      { date: "2027-01-05", day: "5 gennaio", question: "Arrivo con la scopa e riempio le calze.", options: ["Babbo Natale", "Renna", "Befana", "Elfo"], answer: "Befana" }
     ];
 
     let player = '', progress = {}, xpData = { xp: 0, avatar: '🎅', awarded: {}, errors: {} };
@@ -264,44 +274,120 @@
       }
     }
 
+    function spawnEmojis(el, emojis, count) {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + 35;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'xp-particle';
+        p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        p.style.left = cx + 'px';
+        p.style.top = cy + 'px';
+        p.style.setProperty('--tx', ((Math.random() - 0.5) * 280) + 'px');
+        p.style.setProperty('--ty', (-Math.random() * 180 - 60) + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1700);
+      }
+    }
+
     async function renderPublicXpBoard() {
       const container = $('publicXpContent');
       if (!container) return;
+
+      // Rimuovi o commenta queste 4 righe se vuoi vedere subito il podio anche prima del 6 gennaio!
       if (today() < '2027-01-06') {
         container.innerHTML = '<div class="mystery"><p>🔒 <strong>Classifica XP bloccata!</strong></p><p>I punteggi XP di tutta la famiglia sono segreti e si sbloccheranno automaticamente il <strong>6 gennaio</strong> per il gran finale!</p></div>';
         return;
       }
-      container.textContent = 'Caricamento classifica ufficiale...';
+
+      container.innerHTML = 'Caricamento podio ufficiale...';
       try {
         const r = await fetch('/api/activity?leaderboard=1');
         const j = await r.json();
         if (!r.ok || !Array.isArray(j.leaderboard)) throw Error('Errore');
-        container.replaceChildren();
-        if (!j.leaderboard.length) {
-          container.textContent = 'Nessun giocatore registrato.';
+        const players = j.leaderboard;
+
+        if (!players.length) {
+          container.innerHTML = '🎄 Nessun giocatore registrato ancora.';
           return;
         }
-        let pos = 0, prevXP = -1;
-        j.leaderboard.forEach((p, idx) => {
-          if (p.totalXP !== prevXP) pos = idx + 1;
-          prevXP = p.totalXP;
-          const medal = pos === 1 ? '👑 1°' : pos === 2 ? '🥈 2°' : pos === 3 ? '🥉 3°' : '⭐ ' + pos + '°';
+
+        const p1 = players[0] || { name: '-', avatar: '🎅', totalXP: 0 };
+        const p2 = players[1] || { name: '-', avatar: '🦌', totalXP: 0 };
+        const p3 = players[2] || { name: '-', avatar: '⛄', totalXP: 0 };
+
+        container.innerHTML = '<div class="xp-podium-wrapper">' +
+          '<div class="xp-side-list" id="xp-left-list"></div>' +
+          '<div class="xp-podium-stage">' +
+            '<div class="xp-spot xp-second" id="xp-spot-2">' +
+              '<div class="xp-avatar">🥈 ' + (p2.avatar || '🦌') + '</div>' +
+              '<div class="xp-name">' + p2.name + '</div>' +
+              '<div class="xp-score">✨ ' + p2.totalXP + ' XP</div>' +
+              '<div class="xp-step">2°</div>' +
+            '</div>' +
+            '<div class="xp-spot xp-first" id="xp-spot-1">' +
+              '<div class="xp-avatar">👑 ' + (p1.avatar || '🎅') + '</div>' +
+              '<div class="xp-name">' + p1.name + '</div>' +
+              '<div class="xp-score">✨ ' + p1.totalXP + ' XP</div>' +
+              '<div class="xp-step">1°</div>' +
+            '</div>' +
+            '<div class="xp-spot xp-third" id="xp-spot-3">' +
+              '<div class="xp-avatar">🥉 ' + (p3.avatar || '⛄') + '</div>' +
+              '<div class="xp-name">' + p3.name + '</div>' +
+              '<div class="xp-score">✨ ' + p3.totalXP + ' XP</div>' +
+              '<div class="xp-step">3°</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="xp-side-list" id="xp-right-list"></div>' +
+        '</div>' +
+        '<div style="text-align:center; margin-top:16px;">' +
+          '<button type="button" onclick="renderPublicXpBoard()">🔄 Rivedi animazione podio</button>' +
+        '</div>';
+
+        const leftList = $('xp-left-list');
+        const rightList = $('xp-right-list');
+
+        players.slice(3).forEach((pl, idx) => {
+          const rank = idx + 4;
           const row = document.createElement('div');
-          row.className = 'xp-rank-row' + (pos === 1 ? ' top1' : '');
-          const left = document.createElement('span');
-          left.textContent = medal + ' ' + p.avatar + ' ' + p.name;
-          const right = document.createElement('span');
-          right.textContent = p.totalXP + ' XP' + (p.bonusXP > 0 ? ' (di cui ' + p.bonusXP + ' bonus)' : '');
-          row.append(left, right);
-          container.append(row);
+          row.className = 'xp-side-row';
+          row.innerHTML = '<span><strong>#' + rank + '</strong> ' + (pl.avatar || '🎄') + ' ' + pl.name + '</span><span>✨ ' + pl.totalXP + ' XP</span>';
+          if (rank % 2 === 0) leftList.appendChild(row);
+          else rightList.appendChild(row);
         });
+
+        setTimeout(() => {
+          const s3 = $('xp-spot-3');
+          s3?.classList.add('reveal');
+          spawnEmojis(s3, ['🎉', '🎊', '✨'], 18);
+        }, 400);
+
+        setTimeout(() => {
+          const s2 = $('xp-spot-2');
+          s2?.classList.add('reveal');
+          spawnEmojis(s2, ['🎉', '🎊', '✨', '💫'], 22);
+        }, 1500);
+
+        setTimeout(() => {
+          const s1 = $('xp-spot-1');
+          s1?.classList.add('reveal');
+          spawnEmojis(s1, ['🏆', '🥇', '🎉', '🎊', '👑', '✨'], 35);
+        }, 2700);
+
+        setTimeout(() => {
+          leftList?.classList.add('visible');
+          rightList?.classList.add('visible');
+        }, 3600);
+
       } catch (e) {
-        container.textContent = '⚠️ Impossibile caricare la classifica al momento.';
+        container.innerHTML = '⚠️ Impossibile caricare la classifica al momento.';
       }
     }
     renderPublicXpBoard();
+        const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
 
-    const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
     function showMystery() {
       const box = document.createElement('div');
       box.className = 'mystery';
@@ -325,6 +411,7 @@
       }
       $('question').replaceChildren(box);
     }
+
     function render() {
       const count = tasks.filter(t => progress[t.date]).length;
       const medal = count >= 12 ? '👑 Leggenda OVER THE TOP' : count >= 9 ? '🥇 Maestro del Natale' : count >= 6 ? '🥈 Esperto Natalizio' : count >= 3 ? '🥉 Apprendista Elfo' : '🌟 Aspirante Elfo';
@@ -378,6 +465,7 @@
               xpData.xp += (xpData.errors[attemptKey] ? 50 : 100) + (stage === 2 ? 200 : 0);
               xpData.awarded[attemptKey] = true;
               saveXP();
+              report('xp', t.date);
             }
             if (stage < 2) {
               localStorage.setItem(stepKey, String(stage + 1));
@@ -423,86 +511,90 @@
       $('login').hidden = false;
     };
 
-      function adminRow(parent, text) {
-        const row = document.createElement('div');
-        row.className = 'admin-row';
-        row.textContent = text;
-        parent.append(row);
-      }
-      $('load').onclick = async () => {
-        const msg = $('adminMsg'), out = $('results');
-        out.replaceChildren();
-        $('rankingRows').replaceChildren();
-        $('lateRows').replaceChildren();
-        $('leaderboard').hidden = true;
-        $('lateboard').hidden = true;
-        msg.textContent = 'Caricamento...';
-        try {
-          const r = await fetch('/api/admin', {
-            headers: { Authorization: 'Bearer ' + $('secret').value }
-          });
-          const text = await r.text();
-          let j;
-          try { j = JSON.parse(text); } catch { throw Error('Risposta non valida dal server (' + r.status + ')'); }
-          if (!r.ok) throw Error(j.error || 'Errore server');
-          if (!Array.isArray(j.players)) throw Error('Elenco partecipanti non valido');
-          const players = j.players.map(p => {
-            const completed = Array.isArray(p.completed) ? [...new Set(p.completed.filter(d => tasks.some(t => t.date === d)))] : [];
-            const due = tasks.filter(t => t.date <= today() && !completed.includes(t.date)).length;
-            const stamp = p.lastSeen ? new Date(p.lastSeen) : null;
-            const last = stamp && !Number.isNaN(stamp.getTime()) ? stamp.toLocaleString('it-IT') : 'non disponibile';
-            return { name: String(p.name || 'Senza nome'), count: completed.length, due, last };
-          });
-          msg.textContent = 'Partecipanti: ' + players.length;
-          for (const p of players) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'admin-row';
-            const detail = document.createElement('span');
-            detail.textContent = (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.count + ' completati • ' + p.due + ' arretrati • Ultima attività: ' + p.last;
-            const del = document.createElement('button');
-            del.type = 'button';
-            del.textContent = '🗑️ Elimina';
-            del.style.marginLeft = '12px';
-            del.setAttribute('aria-label', 'Elimina giocatore ' + p.name);
-            del.onclick = async () => {
-              if (!confirm('Eliminare ' + p.name + ' e tutti i suoi progressi dal server? Questa operazione non si può annullare.')) return;
-              del.disabled = true;
-              try {
-                const response = await fetch('/api/admin', {
-                  method: 'DELETE',
-                  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + $('secret').value },
-                  body: JSON.stringify({ name: p.name })
-                });
-                const data = await response.json();
-                if (!response.ok) throw Error(data.error || 'Eliminazione non riuscita');
-                $('load').click();
-              } catch (err) {
-                msg.textContent = '⚠️ ' + err.message;
-                del.disabled = false;
-              }
-            };
-            wrapper.append(detail, del);
-            out.append(wrapper);
-          }
-          const sorted = [...players].sort((a,b) => b.count - a.count || a.name.localeCompare(b.name, 'it'));
-          let position = 0, previous = -1;
-          sorted.forEach((p, index) => {
-            if (p.count !== previous) position = index + 1;
-            previous = p.count;
-            const medal = position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : '⭐';
-            adminRow($('rankingRows'), medal + ' ' + position + '° ' + p.name + ' • ' + p.count + ' / ' + tasks.length + ' completati');
-          });
-          if (!sorted.length) adminRow($('rankingRows'), 'Nessun partecipante registrato.');
-          const late = players.filter(p => p.due > 0).sort((a,b) => b.due - a.due || a.name.localeCompare(b.name, 'it'));
-          late.forEach(p => adminRow($('lateRows'), '🚨 ' + p.name + ' • ' + p.due + ' da recuperare • Ultima attività: ' + p.last + ' • La squadra degli elfi ti aspetta! 🎅'));
-          if (!late.length) adminRow($('lateRows'), '🎉 Nessun ritardatario! La famiglia è in regola.');
-          $('leaderboard').hidden = false;
-          $('lateboard').hidden = false;
-        } catch (e) {
-          msg.textContent = '⚠️ ' + e.message;
+    function adminRow(parent, text) {
+      const row = document.createElement('div');
+      row.className = 'admin-row';
+      row.textContent = text;
+      parent.append(row);
+    }
+
+    $('load').onclick = async () => {
+      const msg = $('adminMsg'), out = $('results');
+      out.replaceChildren();
+      $('rankingRows').replaceChildren();
+      $('lateRows').replaceChildren();
+      $('leaderboard').hidden = true;
+      $('lateboard').hidden = true;
+      msg.textContent = 'Caricamento...';
+      try {
+        const r = await fetch('/api/admin', {
+          headers: { Authorization: 'Bearer ' + $('secret').value }
+        });
+        const text = await r.text();
+        let j;
+        try { j = JSON.parse(text); } catch { throw Error('Risposta non valida dal server (' + r.status + ')'); }
+        if (!r.ok) throw Error(j.error || 'Errore server');
+        if (!Array.isArray(j.players)) throw Error('Elenco partecipanti non valido');
+        const players = j.players.map(p => {
+          const completed = Array.isArray(p.completed) ? [...new Set(p.completed.filter(d => tasks.some(t => t.date === d)))] : [];
+          const due = tasks.filter(t => t.date <= today() && !completed.includes(t.date)).length;
+          const stamp = p.lastSeen ? new Date(p.lastSeen) : null;
+          const last = stamp && !Number.isNaN(stamp.getTime()) ? stamp.toLocaleString('it-IT') : 'non disponibile';
+          return { name: String(p.name || 'Senza nome'), count: completed.length, due, last };
+        });
+        msg.textContent = 'Partecipanti: ' + players.length;
+        for (const p of players) {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'admin-row';
+          const detail = document.createElement('span');
+          detail.textContent = (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.count + ' completati • ' + p.due + ' arretrati • Ultima attività: ' + p.last;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '🗑️ Elimina';
+          del.style.marginLeft = '12px';
+          del.setAttribute('aria-label', 'Elimina giocatore ' + p.name);
+          del.onclick = async () => {
+            if (!confirm('Eliminare ' + p.name + ' e tutti i suoi progressi dal server? Questa operazione non si può annullare.')) return;
+            del.disabled = true;
+            try {
+              const response = await fetch('/api/admin', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + $('secret').value },
+                body: JSON.stringify({ name: p.name })
+              });
+              const data = await response.json();
+              if (!response.ok) throw Error(data.error || 'Eliminazione non riuscita');
+              $('load').click();
+            } catch (err) {
+              msg.textContent = '⚠️ ' + err.message;
+              del.disabled = false;
+            }
+          };
+          wrapper.append(detail, del);
+          out.append(wrapper);
         }
-      };
+        const sorted = [...players].sort((a,b) => b.count - a.count || a.name.localeCompare(b.name, 'it'));
+        let position = 0, previous = -1;
+        sorted.forEach((p, index) => {
+          if (p.count !== previous) position = index + 1;
+          previous = p.count;
+          const medal = position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : '⭐';
+          adminRow($('rankingRows'), medal + ' ' + position + '° ' + p.name + ' • ' + p.count + ' / ' + tasks.length + ' completati');
+        });
+        if (!sorted.length) adminRow($('rankingRows'), 'Nessun partecipante registrato.');
+        const late = players.filter(p => p.due > 0).sort((a,b) => b.due - a.due || a.name.localeCompare(b.name, 'it'));
+        late.forEach(p => adminRow($('lateRows'), '🚨 ' + p.name + ' • ' + p.due + ' da recuperare • Ultima attività: ' + p.last + ' • La squadra degli elfi ti aspetta! 🎅'));
+        if (!late.length) adminRow($('lateRows'), '🎉 Nessun ritardatario! La famiglia è in regola.');
+        $('leaderboard').hidden = false;
+        $('lateboard').hidden = false;
+      } catch (e) {
+        msg.textContent = '⚠️ ' + e.message;
+      }
+    };
   </script>
   <script src="/admin-extra.js"></script>
 </body>
 </html>
+
+
+
