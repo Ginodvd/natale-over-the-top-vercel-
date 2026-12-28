@@ -6,7 +6,7 @@ const redis = new Redis({
 });
 
 export default async function handler(req, res) {
-  if (!['GET', 'DELETE'].includes(req.method)) {
+  if (!['GET', 'DELETE', 'PATCH'].includes(req.method)) {
     return res.status(405).json({ error: 'Metodo non consentito' });
   }
 
@@ -19,21 +19,36 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Password errata' });
   }
 
-  if (req.method === 'DELETE') {
-    const name = String(req.body?.name || '').trim();
+  if (req.method === 'DELETE' || req.method === 'PATCH') {
+    const b = req.body || {};
+    const name = String(b.name || '').trim();
     if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
+    const key = 'player:' + encodeURIComponent(name.toLowerCase());
     try {
-      const key = 'player:' + encodeURIComponent(name.toLowerCase());
-      const existing = await redis.get(key);
-      if (!existing) return res.status(404).json({ error: 'Giocatore non trovato' });
-      await redis.del(key);
-      return res.status(200).json({ ok: true });
+      const p = await redis.get(key);
+      if (!p) return res.status(404).json({ error: 'Giocatore non trovato' });
+      if (req.method === 'DELETE') {
+        await redis.del(key);
+        return res.status(200).json({ ok: true });
+      }
+      if (b.action === 'bonus') {
+        const amount = Number(b.amount);
+        if (!Number.isInteger(amount) || amount < 1 || amount > 10000) return res.status(400).json({ error: 'Bonus da 1 a 10000 XP' });
+        p.bonusXP = (Number(p.bonusXP) || 0) + amount;
+      } else if (b.action === 'reset') {
+        if (b.day === 'all') p.completed = [];
+        else if (/^202(6-12-(2[5-9]|3[01])|7-01-0[1-5])$/.test(b.day || '')) {
+          p.completed = (p.completed || []).filter(day => day !== b.day);
+        } else return res.status(400).json({ error: 'Giornata non valida' });
+        p.resetVersion = (Number(p.resetVersion) || 0) + 1;
+      } else return res.status(400).json({ error: 'Operazione non valida' });
+      await redis.set(key, p);
+      return res.status(200).json({ ok: true, player: p });
     } catch (e) {
       console.error(e);
       return res.status(503).json({ error: 'Archivio non disponibile' });
     }
   }
-
   try {
     const keys = await redis.keys('player:*');
     const players = [];
