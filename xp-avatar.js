@@ -1,4 +1,4 @@
-// Modulo aggiuntivo: XP e avatar. Non modifica gli indovinelli o le API.
+// Modulo aggiuntivo: XP e avatar + sincronizzazione con il Podio
 (() => {
   const avatars = ['🎅','🦌','⛄','🧝','🎁','🍪'];
   const labels = ['Babbo Natale','Renna','Pupazzo di neve','Elfo','Pacco regalo','Biscotto'];
@@ -7,6 +7,7 @@
   const welcome = document.getElementById('welcome');
   const question = document.getElementById('question');
   if (!login || !start || !welcome || !question) return;
+
   const panel = document.createElement('div');
   panel.style.margin = '12px 0';
   const label = document.createElement('label');
@@ -21,16 +22,33 @@
   });
   panel.append(label, select);
   start.before(panel);
+
   const info = document.createElement('p');
   info.id = 'xpInfo';
   info.style.fontWeight = 'bold';
   welcome.after(info);
+
   const getName = () => document.getElementById('name').value.trim().toLowerCase();
   const safeRead = (k, fallback) => { try { return localStorage.getItem(k) ?? fallback; } catch { return fallback; } };
   const safeWrite = (k,v) => { try { localStorage.setItem(k,v); } catch {} };
   const profileKey = name => 'natale-profile-v1-' + name;
   const readProfile = name => { try { return JSON.parse(safeRead(profileKey(name),'{}')) || {}; } catch { return {}; } };
   const saveProfile = (name,p) => safeWrite(profileKey(name), JSON.stringify(p));
+
+  // Invia XP e avatar al server Redis per il Podio
+  async function syncServerXP(rawName, xp, avatar) {
+    try {
+      await fetch('/api/activity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'xp', name: rawName, xp, avatar })
+      });
+      if (typeof window.reloadXPPodium === 'function') {
+        window.reloadXPPodium();
+      }
+    } catch (e) { console.warn('Sync XP fallita', e); }
+  }
+
   let currentName = '';
   function refresh() {
     if (!currentName) return;
@@ -41,22 +59,27 @@
       welcome.textContent = avatar + ' 🎅 Ciao, ' + document.getElementById('name').value.trim() + '!';
     }
   }
+
   document.getElementById('name').addEventListener('input', () => {
     const p = readProfile(getName());
     if (avatars.includes(p.avatar)) select.value = p.avatar;
   });
+
   start.addEventListener('click', () => {
-    if (getName().length < 2) return;
-    currentName = getName();
+    const rawName = document.getElementById('name').value.trim();
+    if (rawName.length < 2) return;
+    currentName = rawName.toLowerCase();
     const p = readProfile(currentName);
     p.avatar = select.value;
     p.xp = Number.isFinite(p.xp) && p.xp >= 0 ? p.xp : 0;
-    saveProfile(currentName,p);
-    setTimeout(refresh,0);
+    saveProfile(currentName, p);
+    syncServerXP(rawName, p.xp, p.avatar);
+    setTimeout(refresh, 0);
   });
+
   const switchButton = document.getElementById('switch');
   if (switchButton) switchButton.addEventListener('click', () => { currentName=''; });
-  // Usa le domande del gioco esistente, senza cambiare il sistema di completamento.
+
   document.addEventListener('click', event => {
     const btn = event.target.closest?.('.opt-btn');
     if (!btn || !question.contains(btn) || !currentName) return;
@@ -75,9 +98,10 @@
       if (safeRead(rewardKey,'0') === '1') return;
       const p = readProfile(currentName);
       p.xp = (Number(p.xp) || 0) + (safeRead(mistakeKey,'0') === '1' ? 50 : 100) + (stage === 2 ? 200 : 0);
-      saveProfile(currentName,p);
+      saveProfile(currentName, p);
       safeWrite(rewardKey,'1');
-      setTimeout(refresh,0);
+      syncServerXP(document.getElementById('name').value.trim(), p.xp, p.avatar || '🎅');
+      setTimeout(refresh, 0);
     } catch (e) { console.warn('XP non disponibili',e); }
   }, true);
 })();
