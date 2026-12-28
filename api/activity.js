@@ -5,9 +5,8 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN,
 });
 
-const ALLOWED_AVATARS = ['🎅', '🦌', '⛄', '🧝', '🎁', '🍪'];
-
 export default async function handler(req, res) {
+  // GET: restituisce la classifica pubblica (se ?leaderboard=1) oppure i dati del singolo giocatore
   if (req.method === 'GET') {
     if (req.query?.leaderboard === '1') {
       try {
@@ -16,23 +15,19 @@ export default async function handler(req, res) {
         for (const k of keys) {
           const p = await redis.get(k);
           if (p && p.name) {
-            const gameXP = Number(p.gameXP) || 0;
-            const bonusXP = Number(p.bonusXP) || 0;
+            const totalXP = (Number(p.xp) || 0) + (Number(p.bonusXP) || 0) + ((p.completed?.length || 0) * 100);
             list.push({
               name: p.name,
-              avatar: ALLOWED_AVATARS.includes(p.avatar) ? p.avatar : '🎅',
-              gameXP,
-              bonusXP,
-              totalXP: gameXP + bonusXP,
-              completedCount: Array.isArray(p.completed) ? p.completed.length : 0
+              avatar: p.avatar || '🎅',
+              xp: totalXP,
+              completedCount: p.completed?.length || 0
             });
           }
         }
-        list.sort((a, b) => b.totalXP - a.totalXP || b.completedCount - a.completedCount || a.name.localeCompare(b.name, 'it'));
+        list.sort((a, b) => b.xp - a.xp || b.completedCount - a.completedCount);
         return res.status(200).json({ leaderboard: list });
       } catch (e) {
-        console.error(e);
-        return res.status(503).json({ error: 'Archivio non disponibile' });
+        return res.status(503).json({ error: 'Classifica non disponibile' });
       }
     }
 
@@ -44,7 +39,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         completed: p.completed || [],
         bonusXP: Number(p.bonusXP) || 0,
-        gameXP: Number(p.gameXP) || 0,
+        xp: Number(p.xp) || 0,
         resetVersion: Number(p.resetVersion) || 0
       });
     } catch (e) {
@@ -59,7 +54,7 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const name = String(b.name || '').trim();
 
-  if (name.length < 2 || name.length > 24 || !['visit', 'complete'].includes(b.type)) {
+  if (name.length < 2 || name.length > 24 || !['visit', 'complete', 'xp'].includes(b.type)) {
     return res.status(400).json({ error: 'Dati non validi' });
   }
 
@@ -73,17 +68,13 @@ export default async function handler(req, res) {
     p.name = name;
     p.lastSeen = new Date().toISOString();
 
-    if (ALLOWED_AVATARS.includes(b.avatar)) {
-      p.avatar = b.avatar;
-    }
-
-    const incomingXP = Number(b.xp);
-    if (Number.isFinite(incomingXP) && incomingXP >= 0 && incomingXP <= 20000) {
-      p.gameXP = Math.max(Number(p.gameXP) || 0, Math.floor(incomingXP));
-    }
-
     if (b.type === 'complete' && !p.completed.includes(b.day)) {
       p.completed.push(b.day);
+    }
+
+    if (b.type === 'xp') {
+      if (typeof b.xp === 'number' && b.xp >= 0) p.xp = b.xp;
+      if (typeof b.avatar === 'string' && b.avatar.length <= 4) p.avatar = b.avatar;
     }
 
     await redis.set(key, p);
