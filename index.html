@@ -70,6 +70,12 @@
       <h2>👤 Benvenuto!</h2>
       <label for="name">Il tuo nome utente</label>
       <input id="name" maxlength="24" placeholder="Es. Gino">
+      <label for="avatar">🎭 Scegli il personaggio</label>
+      <select id="avatar" style="font:inherit;padding:10px;border-radius:9px;max-width:100%">
+        <option value="🎅">🎅 Babbo Natale</option><option value="🦌">🦌 Renna</option>
+        <option value="⛄">⛄ Pupazzo di neve</option><option value="🧝">🧝 Elfo</option>
+        <option value="🎁">🎁 Pacco regalo</option><option value="🍪">🍪 Biscotto</option>
+      </select>
       <button id="start">Inizia l'avventura</button>
       <p id="loginMsg"></p>
     </section>
@@ -79,6 +85,7 @@
         <h2 id="welcome"></h2>
         <button id="switch">Cambia giocatore</button>
         <p id="medal" style="font-weight:bold"></p>
+        <p id="xpDisplay" style="font-weight:bold"></p>
         <div class="days" id="days"></div>
       </section>
       <section class="box" id="question"></section>
