@@ -210,7 +210,27 @@
       }
     ];
 
-    let player = '', progress = {};
+    let player = '', progress = {}, xpData = { xp: 0, avatar: '🎅', awarded: {}, errors: {} };
+    const xpKey = () => 'natale-xp-v2-' + player.toLowerCase();
+    function saveXP() { try { localStorage.setItem(xpKey(), JSON.stringify(xpData)); } catch(e) {} }
+    function loadXP() {
+      let stored = {};
+      try { stored = JSON.parse(localStorage.getItem(xpKey()) || '{}') || {}; } catch(e) {}
+      xpData = {
+        xp: Number.isFinite(stored.xp) && stored.xp >= 0 ? stored.xp : 0,
+        avatar: ['🎅','🦌','⛄','🧝','🎁','🍪'].includes(stored.avatar) ? stored.avatar : '🎅',
+        awarded: stored.awarded && typeof stored.awarded === 'object' ? stored.awarded : {},
+        errors: stored.errors && typeof stored.errors === 'object' ? stored.errors : {}
+      };
+    }
+    $('name').addEventListener('change', () => {
+      const n = $('name').value.trim();
+      if (n.length < 2) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem('natale-xp-v2-' + n.toLowerCase()) || '{}');
+        if (['🎅','🦌','⛄','🧝','🎁','🍪'].includes(saved.avatar)) $('avatar').value = saved.avatar;
+      } catch(e) {}
+    });
 
     const today = () => {
       const d = new Date();
@@ -258,6 +278,7 @@
       const count = tasks.filter(t => progress[t.date]).length;
       const medal = count >= 12 ? '👑 Leggenda OVER THE TOP' : count >= 9 ? '🥇 Maestro del Natale' : count >= 6 ? '🥈 Esperto Natalizio' : count >= 3 ? '🥉 Apprendista Elfo' : '🌟 Aspirante Elfo';
       $('medal').textContent = '🏅 ' + medal + ' • ' + count + '/12 giornate completate';
+      $('xpDisplay').textContent = '⭐ ' + xpData.xp + ' XP • ' + xpData.avatar + ' Personaggio';
       $('days').replaceChildren();
       for (const t of tasks) {
         const div = document.createElement('div');
@@ -300,7 +321,13 @@
         btn.className = 'opt-btn';
         btn.textContent = '👉 ' + opt;
         btn.onclick = () => {
+          const attemptKey = t.date + ':' + stage;
           if (opt === correct) {
+            if (!xpData.awarded[attemptKey]) {
+              xpData.xp += (xpData.errors[attemptKey] ? 50 : 100) + (stage === 2 ? 200 : 0);
+              xpData.awarded[attemptKey] = true;
+              saveXP();
+            }
             if (stage < 2) {
               localStorage.setItem(stepKey, String(stage + 1));
             } else {
@@ -327,10 +354,13 @@
         return;
       }
       player = n;
+      loadXP();
+      xpData.avatar = $('avatar').value;
+      saveXP();
       try { progress = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { progress = {}; }
       $('login').hidden = true;
       $('game').hidden = false;
-      $('welcome').textContent = '🎅 Ciao, ' + player + '!';
+      $('welcome').textContent = xpData.avatar + ' Ciao, ' + player + '!';
       report('visit', null);
       render();
     };
