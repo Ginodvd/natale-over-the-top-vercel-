@@ -6,8 +6,8 @@ const redis = new Redis({
 });
 
 export default async function handler(req, res) {
-  // GET: restituisce la classifica pubblica (se ?leaderboard=1) oppure i dati del singolo giocatore
   if (req.method === 'GET') {
+    // 1. Restituisce la classifica pubblica per il podio
     if (req.query?.leaderboard === '1') {
       try {
         const keys = await redis.keys('player:*');
@@ -15,22 +15,24 @@ export default async function handler(req, res) {
         for (const k of keys) {
           const p = await redis.get(k);
           if (p && p.name) {
-            const totalXP = (Number(p.xp) || 0) + (Number(p.bonusXP) || 0) + ((p.completed?.length || 0) * 100);
+            const baseXP = Number(p.xp) || 0;
+            const bonusXP = Number(p.bonusXP) || 0;
             list.push({
               name: p.name,
               avatar: p.avatar || '🎅',
-              xp: totalXP,
-              completedCount: p.completed?.length || 0
+              totalXP: baseXP + bonusXP,
+              bonusXP: bonusXP
             });
           }
         }
-        list.sort((a, b) => b.xp - a.xp || b.completedCount - a.completedCount);
+        list.sort((a, b) => b.totalXP - a.totalXP || a.name.localeCompare(b.name, 'it'));
         return res.status(200).json({ leaderboard: list });
       } catch (e) {
         return res.status(503).json({ error: 'Classifica non disponibile' });
       }
     }
 
+    // 2. Restituisce i dati del singolo giocatore al login
     const name = String(req.query?.name || '').trim();
     if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
     try {
@@ -72,10 +74,8 @@ export default async function handler(req, res) {
       p.completed.push(b.day);
     }
 
-    if (b.type === 'xp') {
-      if (typeof b.xp === 'number' && b.xp >= 0) p.xp = b.xp;
-      if (typeof b.avatar === 'string' && b.avatar.length <= 4) p.avatar = b.avatar;
-    }
+    if (typeof b.xp === 'number' && b.xp >= 0) p.xp = b.xp;
+    if (typeof b.avatar === 'string' && b.avatar.length <= 4) p.avatar = b.avatar;
 
     await redis.set(key, p);
     return res.status(200).json({ ok: true });
