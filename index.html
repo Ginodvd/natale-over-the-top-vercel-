@@ -39,7 +39,16 @@
         <input id="secret" type="password" placeholder="Inserisci password">
         <button id="load">Mostra partecipanti</button>
         <p id="adminMsg" aria-live="polite"></p>
-        <div id="results"></div>
+          <div id="results"></div>
+          <section id="leaderboard" class="admin-panel" hidden>
+            <h3>🏆 Classifica dei giocatori</h3>
+            <div id="rankingRows"></div>
+          </section>
+          <section id="lateboard" class="admin-panel" hidden>
+            <h3>🚨 I ritardatari della famiglia</h3>
+            <p class="admin-note">Solo per scherzare! Gli arretrati sono calcolati rispetto alla data del dispositivo.</p>
+            <div id="lateRows"></div>
+          </section>
       </details>
     </section>
 
@@ -239,29 +248,58 @@
       $('login').hidden = false;
     };
 
-    $('load').onclick = async () => {
-      const msg = $('adminMsg'), out = $('results');
-      out.replaceChildren();
-      msg.textContent = 'Caricamento...';
-      try {
-        const r = await fetch('/api/admin', {
-          headers: { Authorization: 'Bearer ' + $('secret').value }
-        });
-        const text = await r.text();
-        let j;
-        try { j = JSON.parse(text); } catch { throw Error('Risposta non valida dal server (' + r.status + ')'); }
-        if (!r.ok) throw Error(j.error || 'Errore server');
-        msg.textContent = 'Partecipanti: ' + j.players.length;
-        for (const p of j.players) {
-          const el = document.createElement('p');
-          const due = tasks.filter(t => t.date <= today() && !(p.completed || []).includes(t.date)).length;
-          el.textContent = (due ? '🔴 ' : '🟢 ') + p.name + ' • ' + (p.completed || []).length + ' completati • ' + due + ' arretrati • Ultima attività: ' + new Date(p.lastSeen).toLocaleString('it-IT');
-          out.append(el);
-        }
-      } catch (e) {
-        msg.textContent = '⚠️ ' + e.message;
+      function adminRow(parent, text) {
+        const row = document.createElement('div');
+        row.className = 'admin-row';
+        row.textContent = text;
+        parent.append(row);
       }
-    };
+      $('load').onclick = async () => {
+        const msg = $('adminMsg'), out = $('results');
+        out.replaceChildren();
+        $('rankingRows').replaceChildren();
+        $('lateRows').replaceChildren();
+        $('leaderboard').hidden = true;
+        $('lateboard').hidden = true;
+        msg.textContent = 'Caricamento...';
+        try {
+          const r = await fetch('/api/admin', {
+            headers: { Authorization: 'Bearer ' + $('secret').value }
+          });
+          const text = await r.text();
+          let j;
+          try { j = JSON.parse(text); } catch { throw Error('Risposta non valida dal server (' + r.status + ')'); }
+          if (!r.ok) throw Error(j.error || 'Errore server');
+          if (!Array.isArray(j.players)) throw Error('Elenco partecipanti non valido');
+          const players = j.players.map(p => {
+            const completed = Array.isArray(p.completed) ? [...new Set(p.completed.filter(d => tasks.some(t => t.date === d)))] : [];
+            const due = tasks.filter(t => t.date <= today() && !completed.includes(t.date)).length;
+            const stamp = p.lastSeen ? new Date(p.lastSeen) : null;
+            const last = stamp && !Number.isNaN(stamp.getTime()) ? stamp.toLocaleString('it-IT') : 'non disponibile';
+            return { name: String(p.name || 'Senza nome'), count: completed.length, due, last };
+          });
+          msg.textContent = 'Partecipanti: ' + players.length;
+          for (const p of players) {
+            adminRow(out, (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.count + ' completati • ' + p.due + ' arretrati • Ultima attività: ' + p.last);
+          }
+          const sorted = [...players].sort((a,b) => b.count - a.count || a.name.localeCompare(b.name, 'it'));
+          let position = 0, previous = -1;
+          sorted.forEach((p, index) => {
+            if (p.count !== previous) position = index + 1;
+            previous = p.count;
+            const medal = position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : '⭐';
+            adminRow($('rankingRows'), medal + ' ' + position + '° ' + p.name + ' • ' + p.count + ' / ' + tasks.length + ' completati');
+          });
+          if (!sorted.length) adminRow($('rankingRows'), 'Nessun partecipante registrato.');
+          const late = players.filter(p => p.due > 0).sort((a,b) => b.due - a.due || a.name.localeCompare(b.name, 'it'));
+          late.forEach(p => adminRow($('lateRows'), '🚨 ' + p.name + ' • ' + p.due + ' da recuperare • Ultima attività: ' + p.last + ' • La squadra degli elfi ti aspetta! 🎅'));
+          if (!late.length) adminRow($('lateRows'), '🎉 Nessun ritardatario! La famiglia è in regola.');
+          $('leaderboard').hidden = false;
+          $('lateboard').hidden = false;
+        } catch (e) {
+          msg.textContent = '⚠️ ' + e.message;
+        }
+      };
   </script>
 </body>
 </html>
