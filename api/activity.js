@@ -7,6 +7,15 @@ const redis = new Redis({
 
 
 export default async function handler(req, res) {
+  if (req.method === 'GET') {
+    const name = String(req.query?.name || '').trim();
+    if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
+    try {
+      const p = await redis.get('player:' + encodeURIComponent(name.toLowerCase()));
+      if (!p) return res.status(404).json({ error: 'Giocatore non trovato' });
+      return res.status(200).json({ completed: p.completed || [], bonusXP: Number(p.bonusXP) || 0, resetVersion: Number(p.resetVersion) || 0 });
+    } catch (e) { return res.status(503).json({ error: 'Archivio non disponibile' }); }
+  }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Metodo non consentito' });
   }
