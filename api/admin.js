@@ -21,6 +21,30 @@ export default async function handler(req, res) {
 
   if (req.method === 'DELETE' || req.method === 'PATCH') {
     const b = req.body || {};
+
+    if (req.method === 'PATCH' && b.action === 'bonusAll') {
+      const amount = Number(b.amount);
+      if (!Number.isInteger(amount) || amount < 1 || amount > 10000) {
+        return res.status(400).json({ error: 'Bonus da 1 a 10000 XP' });
+      }
+      try {
+        const keys = await redis.keys('player:*');
+        let count = 0;
+        for (const k of keys) {
+          const p = await redis.get(k);
+          if (p && p.name) {
+            p.bonusXP = (Number(p.bonusXP) || 0) + amount;
+            await redis.set(k, p);
+            count++;
+          }
+        }
+        return res.status(200).json({ ok: true, count });
+      } catch (e) {
+        console.error(e);
+        return res.status(503).json({ error: 'Archivio non disponibile' });
+      }
+    }
+
     const name = String(b.name || '').trim();
     if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
     const key = 'player:' + encodeURIComponent(name.toLowerCase());
@@ -49,6 +73,7 @@ export default async function handler(req, res) {
       return res.status(503).json({ error: 'Archivio non disponibile' });
     }
   }
+
   try {
     const keys = await redis.keys('player:*');
     const players = [];
