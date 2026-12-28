@@ -22,6 +22,11 @@
     label { display: block; margin: 12px 0 4px; font-weight: bold; }
     summary { cursor: pointer; font-weight: bold; font-size: 18px; }
     [hidden] { display: none !important; }
+    .music-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; margin-top:14px; }
+    .music-controls label { margin:0; }
+    .music-controls input[type=range] { width:125px; accent-color:#e4b75c; padding:0; }
+    .music-controls button { background:#fff5d0; color:#7d1825; border-color:#e4b75c; }
+    .music-controls button:hover { background:#ffe3a1; }
     .mystery { background: linear-gradient(145deg,#fff3ce,#ffe1ac); border: 2px solid #c9942d; padding: 18px; border-radius: 14px; text-align: center; }
     .mystery p { line-height: 1.6; }
     footer { text-align: center; color: #fff; padding: 25px; }
@@ -31,6 +36,12 @@
   <header>
     <h1>🎄 Il Natale dei Giochi Misteriosi 🎄</h1>
     <p>Una magica avventura in famiglia • OVER THE TOP! 💥❤️</p>
+    <div class="music-controls" aria-label="Controlli musica natalizia">
+      <button type="button" id="musicToggle">🎶 Attiva musica</button>
+      <label for="musicVolume">🔉 Volume</label>
+      <input id="musicVolume" type="range" min="0" max="100" value="25" aria-label="Volume musica">
+      <span id="musicStatus" aria-live="polite"></span>
+    </div>
   </header>
 
   <main>
@@ -78,6 +89,102 @@
   <footer>🎁 Famiglia OVER THE TOP! 🎁</footer>
 
   <script>
+    // Carillon natalizio originale, sintetizzato nel browser: nessun file audio esterno.
+    let musicCtx = null, musicTimer = null, musicOn = false, noteIndex = 0;
+    const melody = [
+      [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1],[587,1],[659,4],
+      [698,1],[698,1],[698,1],[698,1],[698,1],[659,1],[659,1],[659,1],[659,1],[587,1],[587,1],[659,1],[587,2],[784,2],
+      [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1],[587,1],[659,4],
+      [698,1],[698,1],[698,1],[698,1],[698,1],[659,1],[659,1],[659,1],[784,1],[784,1],[698,1],[587,1],[523,4]
+    ];
+    let musicNext = 0;
+    function chime(freq, start, duration) {
+      const osc = musicCtx.createOscillator();
+      const gain = musicCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      const vol = Number($('musicVolume').value) / 100;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.14), start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain).connect(musicCtx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+    function scheduleMusic() {
+      if (!musicOn || !musicCtx) return;
+      while (musicNext < musicCtx.currentTime + 0.25) {
+        const [freq, beats] = melody[noteIndex];
+        const length = beats * 0.23;
+        if (Number($('musicVolume').value) > 0) chime(freq, musicNext, Math.max(0.08, length * 0.82));
+        musicNext += length;
+        noteIndex = (noteIndex + 1) % melody.length;
+      }
+    }
+    $('musicToggle').addEventListener('click', async () => {
+      if (musicOn) {
+        musicOn = false;
+        clearInterval(musicTimer);
+        musicTimer = null;
+        if (musicCtx) await musicCtx.close();
+        musicCtx = null;
+        $('musicToggle').textContent = '🎶 Attiva musica';
+        $('musicStatus').textContent = 'Musica disattivata';
+        return;
+      }
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        $('musicStatus').textContent = 'Audio non supportato su questo dispositivo';
+        return;
+      }
+      try {
+        musicCtx = new AudioContextClass();
+        await musicCtx.resume();
+        noteIndex = 0;
+        musicNext = musicCtx.currentTime + 0.05;
+        musicOn = true;
+        scheduleMusic();
+        musicTimer = setInterval(scheduleMusic, 100);
+        $('musicToggle').textContent = '⏸️ Ferma musica';
+        $('musicStatus').textContent = 'Carillon attivo';
+      } catch (err) {
+        musicOn = false;
+        $('musicStatus').textContent = 'Impossibile avviare la musica';
+      }
+    });
+    // Prova l'avvio all'apertura; se il browser lo blocca, parte al primo tocco sul gioco.
+    async function autoStartMusic() {
+      const AudioClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioClass) return;
+      try {
+        musicCtx = new AudioClass();
+        await musicCtx.resume();
+        if (musicCtx.state !== 'running') {
+          await musicCtx.close();
+          musicCtx = null;
+          $('musicStatus').textContent = '🎶 Tocca il gioco per avviare la musica';
+          return;
+        }
+        musicOn = true;
+        noteIndex = 0;
+        musicNext = musicCtx.currentTime + 0.05;
+        scheduleMusic();
+        musicTimer = setInterval(scheduleMusic, 100);
+        $('musicToggle').textContent = '⏸️ Ferma musica';
+        $('musicStatus').textContent = 'Carillon attivo';
+      } catch (e) {
+        musicOn = false;
+        musicCtx = null;
+        $('musicStatus').textContent = '🎶 Tocca il gioco per avviare la musica';
+      }
+    }
+    autoStartMusic();
+    document.addEventListener('pointerdown', function startOnInteraction(e) {
+      document.removeEventListener('pointerdown', startOnInteraction, true);
+      if (!musicOn && e.target !== $('musicToggle') && !($('musicToggle').contains(e.target))) {
+        $('musicToggle').click();
+      }
+    }, true);
     const tasks = [
       {
         date: "2026-12-25",
