@@ -89,6 +89,7 @@
   <footer>🎁 Famiglia OVER THE TOP! 🎁</footer>
 
   <script>
+    const $ = id => document.getElementById(id);
     // Carillon natalizio originale, sintetizzato nel browser: nessun file audio esterno.
     let musicCtx = null, musicTimer = null, musicOn = false, noteIndex = 0;
     const melody = [
@@ -273,7 +274,7 @@
     ];
 
     let player = '', progress = {};
-    const $ = id => document.getElementById(id);
+
     const today = () => {
       const d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
