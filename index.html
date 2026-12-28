@@ -345,6 +345,8 @@
             }
             render();
           } else {
+            xpData.errors[attemptKey] = true;
+            saveXP();
             msg.textContent = '❌ Risposta sbagliata, riprova!';
           }
         };
@@ -457,5 +459,6 @@
         }
       };
   </script>
+  <script src="/admin-extra.js"></script>
 </body>
 </html>
