@@ -32,87 +32,22 @@
     .admin-row { padding: 8px 0; border-bottom: 1px solid #e6cfa0; }
 
     /* STILI PODIO ANIMATO */
-    .xp-podium-wrapper {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 18px;
-      margin: 15px auto 5px;
-      flex-wrap: wrap;
-    }
-    .xp-side-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 215px;
-      opacity: 0;
-      transform: translateY(15px);
-      transition: all 0.7s ease;
-    }
-    .xp-side-list.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    .xp-side-row {
-      background: #fff1cf;
-      border: 2px solid #d6b35f;
-      border-radius: 10px;
-      padding: 9px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.95rem;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
-    }
-    .xp-podium-stage {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 10px;
-      min-height: 270px;
-      padding-top: 35px;
-    }
-    .xp-spot {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 118px;
-      opacity: 0;
-      transform: translateY(45px) scale(0.85);
-      transition: all 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .xp-spot.reveal {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
+    .xp-podium-wrapper { display: flex; align-items: flex-end; justify-content: center; gap: 18px; margin: 15px auto 5px; flex-wrap: wrap; }
+    .xp-side-list { display: flex; flex-direction: column; gap: 8px; min-width: 215px; opacity: 0; transform: translateY(15px); transition: all 0.7s ease; }
+    .xp-side-list.visible { opacity: 1; transform: translateY(0); }
+    .xp-side-row { background: #fff1cf; border: 2px solid #d6b35f; border-radius: 10px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; box-shadow: 0 2px 5px rgba(0,0,0,0.06); }
+    .xp-podium-stage { display: flex; align-items: flex-end; justify-content: center; gap: 10px; min-height: 270px; padding-top: 35px; }
+    .xp-spot { display: flex; flex-direction: column; align-items: center; width: 118px; opacity: 0; transform: translateY(45px) scale(0.85); transition: all 0.65s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .xp-spot.reveal { opacity: 1; transform: translateY(0) scale(1); }
     .xp-avatar { font-size: 2rem; line-height: 1.1; }
     .xp-name { font-weight: bold; font-size: 0.95rem; text-align: center; word-break: break-word; }
     .xp-score { font-size: 0.85rem; color: #8b202e; font-weight: 700; margin-bottom: 6px; text-align: center; }
-    .xp-step {
-      width: 100%;
-      border-radius: 12px 12px 0 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.5rem;
-      font-weight: 900;
-      color: #fff;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.35);
-    }
+    .xp-step { width: 100%; border-radius: 12px 12px 0 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 900; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.35); }
     .xp-second .xp-step { height: 115px; background: linear-gradient(180deg, #94a3b8, #64748b); }
     .xp-first .xp-step { height: 165px; background: linear-gradient(180deg, #facc15, #ca8a04); box-shadow: 0 0 20px rgba(250,204,21,0.55); }
     .xp-third .xp-step { height: 85px; background: linear-gradient(180deg, #d97706, #92400e); }
-    .xp-particle {
-      position: fixed;
-      pointer-events: none;
-      font-size: 1.7rem;
-      z-index: 9999;
-      animation: xpFly 1.7s ease-out forwards;
-    }
-    @keyframes xpFly {
-      0% { opacity: 1; transform: translate(0, 0) scale(0.5) rotate(0deg); }
-      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(360deg); }
-    }
+    .xp-particle { position: fixed; pointer-events: none; font-size: 1.7rem; z-index: 9999; animation: xpFly 1.7s ease-out forwards; }
+    @keyframes xpFly { 0% { opacity: 1; transform: translate(0, 0) scale(0.5) rotate(0deg); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(360deg); } }
     footer { text-align: center; color: #fff; padding: 25px; }
   </style>
 </head>
@@ -195,16 +130,10 @@
     const volume = document.getElementById('musicVolume');
     const status = document.getElementById('musicStatus');
     music.volume = 0.25;
-    function updateMusicButton() {
-      toggle.textContent = music.paused ? '🎶 Attiva musica' : '⏸️ Ferma musica';
-    }
+    function updateMusicButton() { toggle.textContent = music.paused ? '🎶 Attiva musica' : '⏸️ Ferma musica'; }
     async function playMusic() {
-      try {
-        await music.play();
-        status.textContent = '🎵 Musica natalizia attiva';
-      } catch (err) {
-        status.textContent = '🎶 Tocca la pagina per avviare la musica';
-      }
+      try { await music.play(); status.textContent = '🎵 Musica natalizia attiva'; }
+      catch (err) { status.textContent = '🎶 Tocca la pagina per avviare la musica'; }
       updateMusicButton();
     }
     toggle.addEventListener('click', () => {
@@ -212,9 +141,7 @@
       else { music.pause(); status.textContent = 'Musica in pausa'; updateMusicButton(); }
     });
     volume.addEventListener('input', () => { music.volume = Number(volume.value) / 100; });
-    music.addEventListener('error', () => {
-      status.textContent = '⚠️ File natale.mp3 non trovato o non riproducibile';
-    });
+    music.addEventListener('error', () => { status.textContent = '⚠️ File natale.mp3 non trovato o non riproducibile'; });
     music.addEventListener('play', updateMusicButton);
     music.addEventListener('pause', updateMusicButton);
     playMusic();
@@ -226,7 +153,7 @@
     const tasks = [
       { date: "2026-12-25", day: "25 dicembre", question: "Quale albero si decora con palline e luci?", options: ["Pino marittimo", "Albero di Natale", "Quercia secolare", "Ulivo"], answer: "Albero di Natale" },
       { date: "2026-12-26", day: "26 dicembre", question: "Sono avvolto nella carta e nascondo una sorpresa.", options: ["Panettone", "Regalo", "Camino", "Presepe"], answer: "Regalo" },
-            { date: "2026-12-27", day: "27 dicembre", question: "Illuminiamo alberi e finestre.", options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"], answer: "Luci natalizie" },
+      { date: "2026-12-27", day: "27 dicembre", question: "Illuminiamo alberi e finestre.", options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"], answer: "Luci natalizie" },
       { date: "2026-12-28", day: "28 dicembre", question: "Sono soffice, con uvetta e canditi.", options: ["Pandoro", "Torrone", "Panettone", "Ciambellone"], answer: "Panettone" },
       { date: "2026-12-29", day: "29 dicembre", question: "Ho numeri, cartelle e premi.", options: ["Mercante in fiera", "Tombola", "Scacchi", "Briscola"], answer: "Tombola" },
       { date: "2026-12-30", day: "30 dicembre", question: "Vivo nella memoria e riporto a momenti felici.", options: ["Calendario", "Orologio", "Ricordo", "Biglietto"], answer: "Ricordo" },
@@ -266,19 +193,36 @@
     };
     const key = () => 'natale-2026-' + player.toLowerCase();
 
+    function getAllStages() {
+      const stages = {};
+      for (const t of tasks) {
+        const val = Number(localStorage.getItem('natale-stage-' + player.toLowerCase() + '-' + t.date) || 0);
+        if (val > 0) stages[t.date] = val;
+      }
+      return stages;
+    }
+
     async function report(type, day) {
       try {
         await fetch('/api/activity', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: player, type, day, xp: xpData.xp, avatar: xpData.avatar })
+          body: JSON.stringify({
+            name: player,
+            type,
+            day,
+            xp: xpData.xp,
+            avatar: xpData.avatar,
+            awarded: xpData.awarded,
+            errors: xpData.errors,
+            stages: getAllStages()
+          })
         });
       } catch (e) {
         console.warn('Non sincronizzato');
       }
     }
-
-    function spawnEmojis(el, emojis, count) {
+        function spawnEmojis(el, emojis, count) {
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -361,35 +305,17 @@
           else rightList.appendChild(row);
         });
 
-        setTimeout(() => {
-          const s3 = $('xp-spot-3');
-          s3?.classList.add('reveal');
-          spawnEmojis(s3, ['🎉', '🎊', '✨'], 18);
-        }, 400);
-
-        setTimeout(() => {
-          const s2 = $('xp-spot-2');
-          s2?.classList.add('reveal');
-          spawnEmojis(s2, ['🎉', '🎊', '✨', '💫'], 22);
-        }, 1500);
-
-        setTimeout(() => {
-          const s1 = $('xp-spot-1');
-          s1?.classList.add('reveal');
-          spawnEmojis(s1, ['🏆', '🥇', '🎉', '🎊', '👑', '✨'], 35);
-        }, 2700);
-
-        setTimeout(() => {
-          leftList?.classList.add('visible');
-          rightList?.classList.add('visible');
-        }, 3600);
-
+        setTimeout(() => { const s3 = $('xp-spot-3'); s3?.classList.add('reveal'); spawnEmojis(s3, ['🎉', '🎊', '✨'], 18); }, 400);
+        setTimeout(() => { const s2 = $('xp-spot-2'); s2?.classList.add('reveal'); spawnEmojis(s2, ['🎉', '🎊', '✨', '💫'], 22); }, 1500);
+        setTimeout(() => { const s1 = $('xp-spot-1'); s1?.classList.add('reveal'); spawnEmojis(s1, ['🏆', '🥇', '🎉', '🎊', '👑', '✨'], 35); }, 2700);
+        setTimeout(() => { leftList?.classList.add('visible'); rightList?.classList.add('visible'); }, 3600);
       } catch (e) {
         container.innerHTML = '<p style="text-align:center;">⚠️ Impossibile caricare la classifica al momento.</p>';
       }
     }
     renderPublicXpBoard();
-        const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
+
+    const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
 
     function showMystery() {
       const box = document.createElement('div');
@@ -440,7 +366,7 @@
 
       const stepKey = 'natale-stage-' + player.toLowerCase() + '-' + t.date;
       let stage = Number(localStorage.getItem(stepKey) || 0);
-      if (![0,1,2].includes(stage)) stage = 0;
+      if (![0, 1, 2].includes(stage)) stage = 0;
       const extra = extraGames[tasks.indexOf(t)];
       const stepLabel = document.createElement('p');
       stepLabel.textContent = '🎯 Prova ' + (stage + 1) + ' di 3';
@@ -448,8 +374,7 @@
       const p = document.createElement('p');
       p.textContent = stage === 0 ? t.question : stage === 1 ? extra.question : extra.tf;
       $('question').append(p);
-
-      const optsDiv = document.createElement('div');
+            const optsDiv = document.createElement('div');
       optsDiv.className = 'options';
 
       const msg = document.createElement('p');
@@ -468,10 +393,10 @@
               xpData.xp += (xpData.errors[attemptKey] ? 50 : 100) + (stage === 2 ? 200 : 0);
               xpData.awarded[attemptKey] = true;
               saveXP();
-              report('xp', t.date);
             }
             if (stage < 2) {
               localStorage.setItem(stepKey, String(stage + 1));
+              report('sync', t.date);
             } else {
               localStorage.removeItem(stepKey);
               progress[t.date] = true;
@@ -482,6 +407,7 @@
           } else {
             xpData.errors[attemptKey] = true;
             saveXP();
+            report('sync', t.date);
             msg.textContent = '❌ Risposta sbagliata, riprova!';
           }
         };
@@ -491,17 +417,47 @@
       $('question').append(optsDiv, msg);
     }
 
-    $('start').onclick = () => {
+    $('start').onclick = async () => {
       const n = $('name').value.trim();
       if (n.length < 2) {
         $('loginMsg').textContent = 'Inserisci almeno 2 caratteri';
         return;
       }
+      const startBtn = $('start');
+      startBtn.disabled = true;
+      $('loginMsg').textContent = '⏳ Recupero progressi dal server...';
+
       player = n;
       loadXP();
+      try { progress = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { progress = {}; }
+
+      try {
+        const res = await fetch('/api/activity?name=' + encodeURIComponent(player));
+        if (res.ok) {
+          const serverData = await res.json();
+          if (Array.isArray(serverData.completed)) {
+            serverData.completed.forEach(d => { progress[d] = true; });
+            try { localStorage.setItem(key(), JSON.stringify(progress)); } catch (e) {}
+          }
+          if (typeof serverData.xp === 'number' && serverData.xp >= xpData.xp) {
+            xpData.xp = serverData.xp;
+          }
+          if (serverData.awarded) xpData.awarded = { ...xpData.awarded, ...serverData.awarded };
+          if (serverData.errors) xpData.errors = { ...xpData.errors, ...serverData.errors };
+          if (serverData.stages && typeof serverData.stages === 'object') {
+            for (const [d, st] of Object.entries(serverData.stages)) {
+              localStorage.setItem('natale-stage-' + player.toLowerCase() + '-' + d, String(st));
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Uso dati locali di emergenza');
+      }
+
       xpData.avatar = $('avatar').value;
       saveXP();
-      try { progress = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { progress = {}; }
+      $('loginMsg').textContent = '';
+      startBtn.disabled = false;
       $('login').hidden = true;
       $('game').hidden = false;
       $('welcome').textContent = xpData.avatar + ' Ciao, ' + player + '!';
@@ -563,7 +519,7 @@
           detail.textContent = (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.totalXP + ' XP (' + p.gameXP + ' gioco + ' + p.bonusXP + ' bonus) • ' + p.count + '/12 completati • ' + p.due + ' arretrati';
           const del = document.createElement('button');
           del.type = 'button';
-                    del.textContent = '🗑️ Elimina';
+          del.textContent = '🗑️ Elimina';
           del.style.marginLeft = '12px';
           del.setAttribute('aria-label', 'Elimina giocatore ' + p.name);
           del.onclick = async () => {
