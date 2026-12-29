@@ -129,25 +129,7 @@
     </div>
   </header>
 
-    <main>
-    <!-- INCOLLA QUI IL BLOCCO DI SICUREZZA -->
-    <section class="box" id="epiphanyLock" hidden>
-      <div class="mystery">
-        <h2>🔒✨ Il Natale dei Giochi Misteriosi è concluso! ✨🔒</h2>
-        <p>Dal <strong>6 gennaio</strong> l'accesso pubblico è chiuso in attesa del gran finale in famiglia! 🎁</p>
-        <p>Solo chi conosce la <strong>password amministratore</strong> può sbloccare il sito e aprire la classifica finale.</p>
-        <label for="unlockPass" style="margin-top:15px;">🔑 Password amministratore</label>
-        <input id="unlockPass" type="password" placeholder="Inserisci password" style="max-width:260px; text-align:center;">
-        <br>
-        <button type="button" id="unlockBtn">🔓 Sblocca il sito</button>
-        <p id="unlockMsg" style="font-weight:bold; color:#8b202e;" aria-live="polite"></p>
-      </div>
-    </section>
-
-    <section class="box">
-      <details>
-        <summary>🔐 Area amministratore</summary>
-
+  <main>
     <section class="box">
       <details>
         <summary>🔐 Area amministratore</summary>
@@ -318,7 +300,6 @@
       const container = $('publicXpContent');
       if (!container) return;
 
-      // Rimuovi o commenta queste 4 righe se vuoi vedere subito il podio anche prima del 6 gennaio!
       if (today() < '2027-01-06') {
         container.innerHTML = '<div class="mystery"><p>🔒 <strong>Classifica XP bloccata!</strong></p><p>I punteggi XP di tutta la famiglia sono segreti e si sbloccheranno automaticamente il <strong>6 gennaio</strong> per il gran finale!</p></div>';
         return;
@@ -617,58 +598,51 @@
         const late = players.filter(p => p.due > 0).sort((a,b) => b.due - a.due || a.name.localeCompare(b.name, 'it'));
         late.forEach(p => adminRow($('lateRows'), '🚨 ' + p.name + ' • ' + p.due + ' da recuperare • Ultima attività: ' + p.last + ' • La squadra degli elfi ti aspetta! 🎅'));
         if (!late.length) adminRow($('lateRows'), '🎉 Nessun ritardatario! La famiglia è in regola.');
-                $('leaderboard').hidden = false;
+        $('leaderboard').hidden = false;
         $('lateboard').hidden = false;
       } catch (e) {
         msg.textContent = '⚠️ ' + e.message;
       }
     };
 
-    // ⬇️ INCOLLA DA QUI FINO A FINE SCRIPT ⬇️
+    // Dal 6 gennaio 2027 mostra solo "Area amministratore" e sblocca il quiz con la password
     (function setupEpiphanyLock() {
-      const lockBox = $('epiphanyLock');
-      if (!lockBox) return;
+      const adminDetails = document.querySelector('main > section.box details');
+      const adminBox = adminDetails?.closest('section.box');
+      if (!adminBox) return;
 
       const setSiteLocked = (locked) => {
-        lockBox.hidden = !locked;
         Array.from(document.querySelectorAll('main > section, main > div, main > p')).forEach(el => {
-          if (el.id !== 'epiphanyLock') el.hidden = locked;
+          if (el !== adminBox) el.hidden = locked;
         });
-        if (!locked && !player) $('game').hidden = true;
+        if (locked) {
+          adminDetails.open = true;
+        } else if (!player) {
+          $('game').hidden = true;
+        }
       };
 
       if (today() >= '2027-01-06' && sessionStorage.getItem('natale-unlocked') !== '1') {
         setSiteLocked(true);
       }
 
-      $('unlockBtn')?.addEventListener('click', async () => {
-        const pass = $('unlockPass').value;
-        const msg = $('unlockMsg');
-        if (!pass) { msg.textContent = 'Inserisci la password'; return; }
-        msg.textContent = 'Verifica password in corso...';
-        try {
-          const r = await fetch('/api/admin', {
-            headers: { Authorization: 'Bearer ' + pass }
-          });
-          if (!r.ok) throw Error('Password errata!');
+      const originalLoad = $('load').onclick;
+      $('load').onclick = async () => {
+        await originalLoad();
+        if (today() >= '2027-01-06' && !$('leaderboard').hidden) {
           sessionStorage.setItem('natale-unlocked', '1');
-          $('secret').value = pass;
           setSiteLocked(false);
-          $('load').click();
-        } catch (e) {
-          msg.textContent = '❌ ' + e.message;
         }
-      });
+      };
 
-      $('unlockPass')?.addEventListener('keydown', e => {
-        if (e.key === 'Enter') $('unlockBtn').click();
+      $('secret')?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') $('load').click();
       });
     })();
   </script>
   <script src="/admin-extra.js"></script>
 </body>
 </html>
-
 
 
 
