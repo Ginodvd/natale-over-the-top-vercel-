@@ -129,7 +129,25 @@
     </div>
   </header>
 
-  <main>
+    <main>
+    <!-- INCOLLA QUI IL BLOCCO DI SICUREZZA -->
+    <section class="box" id="epiphanyLock" hidden>
+      <div class="mystery">
+        <h2>🔒✨ Il Natale dei Giochi Misteriosi è concluso! ✨🔒</h2>
+        <p>Dal <strong>6 gennaio</strong> l'accesso pubblico è chiuso in attesa del gran finale in famiglia! 🎁</p>
+        <p>Solo chi conosce la <strong>password amministratore</strong> può sbloccare il sito e aprire la classifica finale.</p>
+        <label for="unlockPass" style="margin-top:15px;">🔑 Password amministratore</label>
+        <input id="unlockPass" type="password" placeholder="Inserisci password" style="max-width:260px; text-align:center;">
+        <br>
+        <button type="button" id="unlockBtn">🔓 Sblocca il sito</button>
+        <p id="unlockMsg" style="font-weight:bold; color:#8b202e;" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="box">
+      <details>
+        <summary>🔐 Area amministratore</summary>
+
     <section class="box">
       <details>
         <summary>🔐 Area amministratore</summary>
