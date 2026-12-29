@@ -240,7 +240,7 @@
       }
     }
 
-    async function renderPublicXpBoard() {
+        async function renderPublicXpBoard() {
       const container = $('publicXpContent');
       if (!container) return;
 
@@ -265,33 +265,38 @@
         const p2 = players[1] || { name: '-', avatar: '🦌', totalXP: 0 };
         const p3 = players[2] || { name: '-', avatar: '⛄', totalXP: 0 };
 
-        container.innerHTML = '<div class="xp-podium-wrapper">' +
-          '<div class="xp-side-list" id="xp-left-list"></div>' +
-          '<div class="xp-podium-stage">' +
-            '<div class="xp-spot xp-second" id="xp-spot-2">' +
-              '<div class="xp-avatar">🥈 ' + (p2.avatar || '🦌') + '</div>' +
-              '<div class="xp-name">' + p2.name + '</div>' +
-              '<div class="xp-score">✨ ' + p2.totalXP + ' XP</div>' +
-              '<div class="xp-step">2°</div>' +
-            '</div>' +
-            '<div class="xp-spot xp-first" id="xp-spot-1">' +
-              '<div class="xp-avatar">👑 ' + (p1.avatar || '🎅') + '</div>' +
-              '<div class="xp-name">' + p1.name + '</div>' +
-              '<div class="xp-score">✨ ' + p1.totalXP + ' XP</div>' +
-              '<div class="xp-step">1°</div>' +
-            '</div>' +
-            '<div class="xp-spot xp-third" id="xp-spot-3">' +
-              '<div class="xp-avatar">🥉 ' + (p3.avatar || '⛄') + '</div>' +
-              '<div class="xp-name">' + p3.name + '</div>' +
-              '<div class="xp-score">✨ ' + p3.totalXP + ' XP</div>' +
-              '<div class="xp-step">3°</div>' +
-            '</div>' +
+        container.innerHTML =
+          '<div id="podium-controls" style="text-align:center; margin-bottom:10px;">' +
+            '<button type="button" id="reveal-podium-btn" style="font-size:1.1rem; padding:14px 24px;">🏆 Mostra classifica</button>' +
+            '<p id="tap-hint" style="font-size:0.9rem; color:#7c2d12; margin-top:8px; display:none;">👆 Tocca lo schermo per svelare il prossimo posto!</p>' +
           '</div>' +
-          '<div class="xp-side-list" id="xp-right-list"></div>' +
-        '</div>' +
-        '<div style="text-align:center; margin-top:16px;">' +
-          '<button type="button" onclick="renderPublicXpBoard()">🔄 Rivedi animazione podio</button>' +
-        '</div>';
+          '<div class="xp-podium-wrapper" id="podium-tap-area" style="cursor:pointer;">' +
+            '<div class="xp-side-list" id="xp-left-list"></div>' +
+            '<div class="xp-podium-stage">' +
+              '<div class="xp-spot xp-second" id="xp-spot-2">' +
+                '<div class="xp-avatar">🥈 ' + (p2.avatar || '🦌') + '</div>' +
+                '<div class="xp-name">' + p2.name + '</div>' +
+                '<div class="xp-score">✨ ' + p2.totalXP + ' XP</div>' +
+                '<div class="xp-step">2°</div>' +
+              '</div>' +
+              '<div class="xp-spot xp-first" id="xp-spot-1">' +
+                '<div class="xp-avatar">👑 ' + (p1.avatar || '🎅') + '</div>' +
+                '<div class="xp-name">' + p1.name + '</div>' +
+                '<div class="xp-score">✨ ' + p1.totalXP + ' XP</div>' +
+                '<div class="xp-step">1°</div>' +
+              '</div>' +
+              '<div class="xp-spot xp-third" id="xp-spot-3">' +
+                '<div class="xp-avatar">🥉 ' + (p3.avatar || '⛄') + '</div>' +
+                '<div class="xp-name">' + p3.name + '</div>' +
+                '<div class="xp-score">✨ ' + p3.totalXP + ' XP</div>' +
+                '<div class="xp-step">3°</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="xp-side-list" id="xp-right-list"></div>' +
+          '</div>' +
+          '<div id="podium-reset-wrap" style="text-align:center; margin-top:16px; display:none;">' +
+            '<button type="button" onclick="renderPublicXpBoard()">🔄 Rivedi animazione podio</button>' +
+          '</div>';
 
         const leftList = $('xp-left-list');
         const rightList = $('xp-right-list');
@@ -305,15 +310,53 @@
           else rightList.appendChild(row);
         });
 
-        setTimeout(() => { const s3 = $('xp-spot-3'); s3?.classList.add('reveal'); spawnEmojis(s3, ['🎉', '🎊', '✨'], 18); }, 400);
-        setTimeout(() => { const s2 = $('xp-spot-2'); s2?.classList.add('reveal'); spawnEmojis(s2, ['🎉', '🎊', '✨', '💫'], 22); }, 1500);
-        setTimeout(() => { const s1 = $('xp-spot-1'); s1?.classList.add('reveal'); spawnEmojis(s1, ['🏆', '🥇', '🎉', '🎊', '👑', '✨'], 35); }, 2700);
-        setTimeout(() => { leftList?.classList.add('visible'); rightList?.classList.add('visible'); }, 3600);
+        let step = 0; // 0 = attesa, 1 = 3° svelato, 2 = 2° svelato, 3 = 1° svelato + laterali
+
+        const advancePodium = (e) => {
+          if (e) e.stopPropagation();
+          if (step >= 3) return;
+          step++;
+
+          if (step === 1) {
+            $('reveal-podium-btn').style.display = 'none';
+            $('tap-hint').style.display = 'block';
+            const s3 = $('xp-spot-3');
+            s3?.classList.add('reveal');
+            spawnEmojis(s3, ['🎉', '🎊', '✨'], 20);
+          } else if (step === 2) {
+            const s2 = $('xp-spot-2');
+            s2?.classList.add('reveal');
+            spawnEmojis(s2, ['🎉', '🎊', '✨', '💫'], 25);
+          } else if (step === 3) {
+            $('tap-hint').style.display = 'none';
+            const s1 = $('xp-spot-1');
+            s1?.classList.add('reveal');
+            spawnEmojis(s1, ['🏆', '🥇', '🎉', '🎊', '👑', '✨'], 40);
+            setTimeout(() => {
+              leftList?.classList.add('visible');
+              rightList?.classList.add('visible');
+              $('podium-reset-wrap').style.display = 'block';
+            }, 600);
+            document.removeEventListener('click', onScreenTap);
+          }
+        };
+
+        const onScreenTap = (e) => {
+          // Avanza solo quando la classifica è visibile e l'utente tocca fuori dall'area admin
+          if (step >= 1 && step < 3 && !e.target.closest('details')) {
+            advancePodium();
+          }
+        };
+
+        $('reveal-podium-btn').addEventListener('click', advancePodium);
+        document.addEventListener('click', onScreenTap);
+
       } catch (e) {
         container.innerHTML = '<p style="text-align:center;">⚠️ Impossibile caricare la classifica al momento.</p>';
       }
     }
     renderPublicXpBoard();
+
 
     const extraGames = [{"question": "Quale dolce natalizio è tipicamente a forma di stella?", "options": ["Pandoro", "Gelato", "Tiramisù", "Crostata"], "answer": "Pandoro", "tf": "La Befana si festeggia il 6 gennaio.", "truth": true}, {"question": "Quale mese viene dopo dicembre?", "options": ["Gennaio", "Marzo", "Ottobre", "Giugno"], "answer": "Gennaio", "tf": "Un anno ha 12 mesi.", "truth": true}, {"question": "Quanti giorni ha una settimana?", "options": ["7", "5", "9", "12"], "answer": "7", "tf": "Una settimana ha 8 giorni.", "truth": false}, {"question": "Quale animale viene spesso raffigurato mentre traina la slitta di Babbo Natale?", "options": ["Renna", "Gatto", "Delfino", "Pinguino"], "answer": "Renna", "tf": "Il Polo Nord si trova nell’emisfero settentrionale.", "truth": true}, {"question": "Quale gioco tradizionale utilizza cartelle numerate?", "options": ["Tombola", "Scacchi", "Nascondino", "Dama"], "answer": "Tombola", "tf": "Nella tombola italiana si usano numeri da 1 a 90.", "truth": true}, {"question": "Quale stagione segue l’autunno in Italia?", "options": ["Inverno", "Estate", "Primavera", "Autunno"], "answer": "Inverno", "tf": "In Italia dicembre cade in estate.", "truth": false}, {"question": "Qual è il primo mese dell’anno?", "options": ["Gennaio", "Febbraio", "Dicembre", "Agosto"], "answer": "Gennaio", "tf": "Il 31 dicembre precede il 1° gennaio.", "truth": true}, {"question": "Quanti minuti ci sono in un’ora?", "options": ["60", "30", "100", "24"], "answer": "60", "tf": "Il primo giorno di gennaio è Capodanno.", "truth": true}, {"question": "Quale colore si ottiene mescolando blu e giallo?", "options": ["Verde", "Rosso", "Viola", "Arancione"], "answer": "Verde", "tf": "Una risata è un suono prodotto solo dagli strumenti musicali.", "truth": false}, {"question": "Quale oggetto indica normalmente le ore?", "options": ["Orologio", "Forchetta", "Tappeto", "Cuscino"], "answer": "Orologio", "tf": "Una casa può avere porte e finestre.", "truth": true}, {"question": "Quale gesto esprime gentilezza?", "options": ["Aiutare qualcuno", "Ignorare tutti", "Urlare", "Spingere"], "answer": "Aiutare qualcuno", "tf": "Un regalo deve essere per forza costoso per essere apprezzato.", "truth": false}, {"question": "Quale festa si celebra in Italia il 6 gennaio?", "options": ["Epifania", "Ferragosto", "Pasqua", "Carnevale"], "answer": "Epifania", "tf": "Secondo la tradizione italiana, la Befana porta dolci nelle calze.", "truth": true}];
 
