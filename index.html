@@ -617,16 +617,58 @@
         const late = players.filter(p => p.due > 0).sort((a,b) => b.due - a.due || a.name.localeCompare(b.name, 'it'));
         late.forEach(p => adminRow($('lateRows'), '🚨 ' + p.name + ' • ' + p.due + ' da recuperare • Ultima attività: ' + p.last + ' • La squadra degli elfi ti aspetta! 🎅'));
         if (!late.length) adminRow($('lateRows'), '🎉 Nessun ritardatario! La famiglia è in regola.');
-        $('leaderboard').hidden = false;
+                $('leaderboard').hidden = false;
         $('lateboard').hidden = false;
       } catch (e) {
         msg.textContent = '⚠️ ' + e.message;
       }
     };
+
+    // ⬇️ INCOLLA DA QUI FINO A FINE SCRIPT ⬇️
+    (function setupEpiphanyLock() {
+      const lockBox = $('epiphanyLock');
+      if (!lockBox) return;
+
+      const setSiteLocked = (locked) => {
+        lockBox.hidden = !locked;
+        Array.from(document.querySelectorAll('main > section, main > div, main > p')).forEach(el => {
+          if (el.id !== 'epiphanyLock') el.hidden = locked;
+        });
+        if (!locked && !player) $('game').hidden = true;
+      };
+
+      if (today() >= '2027-01-06' && sessionStorage.getItem('natale-unlocked') !== '1') {
+        setSiteLocked(true);
+      }
+
+      $('unlockBtn')?.addEventListener('click', async () => {
+        const pass = $('unlockPass').value;
+        const msg = $('unlockMsg');
+        if (!pass) { msg.textContent = 'Inserisci la password'; return; }
+        msg.textContent = 'Verifica password in corso...';
+        try {
+          const r = await fetch('/api/admin', {
+            headers: { Authorization: 'Bearer ' + pass }
+          });
+          if (!r.ok) throw Error('Password errata!');
+          sessionStorage.setItem('natale-unlocked', '1');
+          $('secret').value = pass;
+          setSiteLocked(false);
+          $('load').click();
+        } catch (e) {
+          msg.textContent = '❌ ' + e.message;
+        }
+      });
+
+      $('unlockPass')?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') $('unlockBtn').click();
+      });
+    })();
   </script>
   <script src="/admin-extra.js"></script>
 </body>
 </html>
+
 
 
 
