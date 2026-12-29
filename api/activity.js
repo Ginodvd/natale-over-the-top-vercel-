@@ -7,7 +7,7 @@ const redis = new Redis({
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    // 1. Restituisce la classifica pubblica per il podio (include XP giocatori + XP bonus)
+    // 1. Classifica pubblica per il podio
     if (req.query?.leaderboard === '1') {
       try {
         const keys = await redis.keys('player:*');
@@ -15,12 +15,12 @@ export default async function handler(req, res) {
         for (const k of keys) {
           const p = await redis.get(k);
           if (p && p.name) {
-            const syncedXP = typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400);
+            const gameXP = typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400);
             const bonusXP = Number(p.bonusXP) || 0;
             list.push({
               name: p.name,
               avatar: p.avatar || '🎅',
-              totalXP: syncedXP + bonusXP,
+              totalXP: gameXP + bonusXP,
               bonusXP: bonusXP
             });
           }
@@ -32,16 +32,20 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Restituisce i dati del singolo giocatore al login
+    // 2. Scarica tutti i progressi del giocatore dal server (per login da qualsiasi dispositivo)
     const name = String(req.query?.name || '').trim();
     if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
     try {
       const p = await redis.get('player:' + encodeURIComponent(name.toLowerCase()));
-      if (!p) return res.status(404).json({ error: 'Giocatore non trovato' });
+      if (!p) return res.status(404).json({ error: 'Nuovo giocatore' });
       return res.status(200).json({
         completed: p.completed || [],
         bonusXP: Number(p.bonusXP) || 0,
-        xp: Number(p.xp) || 0,
+        xp: typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400),
+        avatar: p.avatar || '🎅',
+        awarded: p.awarded || {},
+        errors: p.errors || {},
+        stages: p.stages || {},
         resetVersion: Number(p.resetVersion) || 0
       });
     } catch (e) {
@@ -56,7 +60,7 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const name = String(b.name || '').trim();
 
-  if (name.length < 2 || name.length > 24 || !['visit', 'complete', 'xp'].includes(b.type)) {
+  if (name.length < 2 || name.length > 24 || !['visit', 'complete', 'xp', 'sync'].includes(b.type)) {
     return res.status(400).json({ error: 'Dati non validi' });
   }
 
@@ -74,8 +78,12 @@ export default async function handler(req, res) {
       p.completed.push(b.day);
     }
 
-    if (typeof b.xp === 'number' && b.xp >= 0) p.xp = b.xp;
+    // Salva XP, avatar, risposte premiate e avanzamento delle 3 prove sul server
+    if (typeof b.xp === 'number' && b.xp >= 0) p.xp = Math.max(p.xp || 0, b.xp);
     if (typeof b.avatar === 'string' && b.avatar.length <= 4) p.avatar = b.avatar;
+    if (b.awarded && typeof b.awarded === 'object') p.awarded = { ...(p.awarded || {}), ...b.awarded };
+    if (b.errors && typeof b.errors === 'object') p.errors = { ...(p.errors || {}), ...b.errors };
+    if (b.stages && typeof b.stages === 'object') p.stages = b.stages;
 
     await redis.set(key, p);
     return res.status(200).json({ ok: true });
