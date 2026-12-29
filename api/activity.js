@@ -7,7 +7,7 @@ const redis = new Redis({
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    // 1. Restituisce la classifica pubblica per il podio
+    // 1. Restituisce la classifica pubblica per il podio (include XP giocatori + XP bonus)
     if (req.query?.leaderboard === '1') {
       try {
         const keys = await redis.keys('player:*');
@@ -15,12 +15,12 @@ export default async function handler(req, res) {
         for (const k of keys) {
           const p = await redis.get(k);
           if (p && p.name) {
-            const baseXP = Number(p.xp) || 0;
+            const syncedXP = typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400);
             const bonusXP = Number(p.bonusXP) || 0;
             list.push({
               name: p.name,
               avatar: p.avatar || '🎅',
-              totalXP: baseXP + bonusXP,
+              totalXP: syncedXP + bonusXP,
               bonusXP: bonusXP
             });
           }
