@@ -29,6 +29,7 @@
     .music-controls button:hover { background:#ffe3a1; }
     .mystery { background: linear-gradient(145deg,#fff3ce,#ffe1ac); border: 2px solid #c9942d; padding: 18px; border-radius: 14px; text-align: center; }
     .mystery p { line-height: 1.6; }
+    .admin-row { padding: 8px 0; border-bottom: 1px solid #e6cfa0; }
 
     /* STILI PODIO ANIMATO */
     .xp-podium-wrapper {
@@ -136,16 +137,16 @@
         <input id="secret" type="password" placeholder="Inserisci password">
         <button id="load">Mostra partecipanti</button>
         <p id="adminMsg" aria-live="polite"></p>
-          <div id="results"></div>
-          <section id="leaderboard" class="admin-panel" hidden>
-            <h3>🏆 Classifica dei giocatori</h3>
-            <div id="rankingRows"></div>
-          </section>
-          <section id="lateboard" class="admin-panel" hidden>
-            <h3>🚨 I ritardatari della famiglia</h3>
-            <p class="admin-note">Solo per scherzare! Gli arretrati sono calcolati rispetto alla data del dispositivo.</p>
-            <div id="lateRows"></div>
-          </section>
+        <div id="results"></div>
+        <section id="leaderboard" class="admin-panel" hidden>
+          <h3>🏆 Classifica XP dei giocatori (Admin)</h3>
+          <div id="rankingRows"></div>
+        </section>
+        <section id="lateboard" class="admin-panel" hidden>
+          <h3>🚨 I ritardatari della famiglia</h3>
+          <p class="admin-note">Solo per scherzare! Gli arretrati sono calcolati rispetto alla data del dispositivo.</p>
+          <div id="lateRows"></div>
+        </section>
       </details>
     </section>
 
@@ -155,9 +156,12 @@
       <input id="name" maxlength="24" placeholder="Es. Gino">
       <label for="avatar">🎭 Scegli il personaggio</label>
       <select id="avatar" style="font:inherit;padding:10px;border-radius:9px;max-width:100%">
-        <option value="🎅">🎅 Babbo Natale</option><option value="🦌">🦌 Renna</option>
-        <option value="⛄">⛄ Pupazzo di neve</option><option value="🧝">🧝 Elfo</option>
-        <option value="🎁">🎁 Pacco regalo</option><option value="🍪">🍪 Biscotto</option>
+        <option value="🎅">🎅 Babbo Natale</option>
+        <option value="🦌">🦌 Renna</option>
+        <option value="⛄">⛄ Pupazzo di neve</option>
+        <option value="🧝">🧝 Elfo</option>
+        <option value="🎁">🎁 Pacco regalo</option>
+        <option value="🍪">🍪 Biscotto</option>
       </select>
       <button id="start">Inizia l'avventura</button>
       <p id="loginMsg"></p>
@@ -222,7 +226,7 @@
     const tasks = [
       { date: "2026-12-25", day: "25 dicembre", question: "Quale albero si decora con palline e luci?", options: ["Pino marittimo", "Albero di Natale", "Quercia secolare", "Ulivo"], answer: "Albero di Natale" },
       { date: "2026-12-26", day: "26 dicembre", question: "Sono avvolto nella carta e nascondo una sorpresa.", options: ["Panettone", "Regalo", "Camino", "Presepe"], answer: "Regalo" },
-      { date: "2026-12-27", day: "27 dicembre", question: "Illuminiamo alberi e finestre.", options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"], answer: "Luci natalizie" },
+            { date: "2026-12-27", day: "27 dicembre", question: "Illuminiamo alberi e finestre.", options: ["Candele profumate", "Stelle cadenti", "Luci natalizie", "Fuochi d'artificio"], answer: "Luci natalizie" },
       { date: "2026-12-28", day: "28 dicembre", question: "Sono soffice, con uvetta e canditi.", options: ["Pandoro", "Torrone", "Panettone", "Ciambellone"], answer: "Panettone" },
       { date: "2026-12-29", day: "29 dicembre", question: "Ho numeri, cartelle e premi.", options: ["Mercante in fiera", "Tombola", "Scacchi", "Briscola"], answer: "Tombola" },
       { date: "2026-12-30", day: "30 dicembre", question: "Vivo nella memoria e riporto a momenti felici.", options: ["Calendario", "Orologio", "Ricordo", "Biglietto"], answer: "Ricordo" },
@@ -302,7 +306,7 @@
         return;
       }
 
-      container.innerHTML = 'Caricamento podio ufficiale...';
+      container.innerHTML = '<p style="text-align:center;">Caricamento podio ufficiale...</p>';
       try {
         const r = await fetch('/api/activity?leaderboard=1');
         const j = await r.json();
@@ -310,7 +314,7 @@
         const players = j.leaderboard;
 
         if (!players.length) {
-          container.innerHTML = '🎄 Nessun giocatore registrato ancora.';
+          container.innerHTML = '<p style="text-align:center;">🎄 Nessun giocatore registrato ancora.</p>';
           return;
         }
 
@@ -382,7 +386,7 @@
         }, 3600);
 
       } catch (e) {
-        container.innerHTML = '⚠️ Impossibile caricare la classifica al momento.';
+        container.innerHTML = '<p style="text-align:center;">⚠️ Impossibile caricare la classifica al momento.</p>';
       }
     }
     renderPublicXpBoard();
@@ -540,17 +544,27 @@
           const due = tasks.filter(t => t.date <= today() && !completed.includes(t.date)).length;
           const stamp = p.lastSeen ? new Date(p.lastSeen) : null;
           const last = stamp && !Number.isNaN(stamp.getTime()) ? stamp.toLocaleString('it-IT') : 'non disponibile';
-          return { name: String(p.name || 'Senza nome'), count: completed.length, due, last };
+          const gameXP = typeof p.xp === 'number' ? p.xp : (completed.length * 400);
+          const bonusXP = Number(p.bonusXP) || 0;
+          return {
+            name: String(p.name || 'Senza nome'),
+            count: completed.length,
+            due,
+            last,
+            gameXP,
+            bonusXP,
+            totalXP: gameXP + bonusXP
+          };
         });
         msg.textContent = 'Partecipanti: ' + players.length;
         for (const p of players) {
           const wrapper = document.createElement('div');
           wrapper.className = 'admin-row';
           const detail = document.createElement('span');
-          detail.textContent = (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.count + ' completati • ' + p.due + ' arretrati • Ultima attività: ' + p.last;
+          detail.textContent = (p.due ? '🔴 ' : '🟢 ') + p.name + ' • ' + p.totalXP + ' XP (' + p.gameXP + ' gioco + ' + p.bonusXP + ' bonus) • ' + p.count + '/12 completati • ' + p.due + ' arretrati';
           const del = document.createElement('button');
           del.type = 'button';
-          del.textContent = '🗑️ Elimina';
+                    del.textContent = '🗑️ Elimina';
           del.style.marginLeft = '12px';
           del.setAttribute('aria-label', 'Elimina giocatore ' + p.name);
           del.onclick = async () => {
@@ -573,13 +587,13 @@
           wrapper.append(detail, del);
           out.append(wrapper);
         }
-        const sorted = [...players].sort((a,b) => b.count - a.count || a.name.localeCompare(b.name, 'it'));
+        const sorted = [...players].sort((a,b) => b.totalXP - a.totalXP || b.count - a.count || a.name.localeCompare(b.name, 'it'));
         let position = 0, previous = -1;
         sorted.forEach((p, index) => {
-          if (p.count !== previous) position = index + 1;
-          previous = p.count;
+          if (p.totalXP !== previous) position = index + 1;
+          previous = p.totalXP;
           const medal = position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : '⭐';
-          adminRow($('rankingRows'), medal + ' ' + position + '° ' + p.name + ' • ' + p.count + ' / ' + tasks.length + ' completati');
+          adminRow($('rankingRows'), medal + ' ' + position + '° ' + p.name + ' • ' + p.totalXP + ' XP (' + p.gameXP + ' gioco + ' + p.bonusXP + ' bonus) • ' + p.count + '/' + tasks.length + ' completati');
         });
         if (!sorted.length) adminRow($('rankingRows'), 'Nessun partecipante registrato.');
         const late = players.filter(p => p.due > 0).sort((a,b) => b.due - a.due || a.name.localeCompare(b.name, 'it'));
@@ -595,6 +609,7 @@
   <script src="/admin-extra.js"></script>
 </body>
 </html>
+
 
 
 
