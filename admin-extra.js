@@ -1,15 +1,13 @@
-// Funzioni amministrative extra + Tabella dettagliata orari ed errori
+// Funzioni amministrative extra + Tabella dettagliata orari, puntuale/ritardo ed errori
 (() => {
   const $ = id => document.getElementById(id);
   const results = $('results'), load = $('load'), start = $('start');
   if (!results || !load || !start) return;
 
-  // Contenitore per la tabella dettagliata
   const tableBox = document.createElement('section');
   tableBox.style.cssText = 'padding:14px;background:#fff9e9;border:2px solid #d6b35f;border-radius:12px;margin-top:14px;overflow-x:auto;';
   tableBox.hidden = true;
 
-  // Contenitore per i premi rapidi e gestione XP
   const box = document.createElement('section');
   box.style.cssText = 'padding:14px;background:#fff1cf;border:2px solid #d6b35f;border-radius:12px;margin-top:14px';
 
@@ -110,19 +108,16 @@
     if (!Number.isInteger(n) || n < 1 || n > 10000) { status.textContent = 'Inserisci da 1 a 10000 XP'; return; }
     send('bonus', { amount: n });
   });
-
-  // Costruisce la tabella dettagliata giornate, orari, primi classificati ed errori
-  function renderAdminDetailTable(players) {
+    function renderAdminDetailTable(players) {
     tableBox.replaceChildren();
     if (!players.length) { tableBox.hidden = true; return; }
 
     const h = document.createElement('h3');
-    h.textContent = '📊 Registro Giornate, Orari ed Errori';
+    h.textContent = '📊 Registro Giornate, Puntualità, Orari ed Errori';
     const note = document.createElement('p');
     note.style.cssText = 'font-size:0.85rem;margin-top:0;color:#5c4d3c;';
-    note.textContent = '⚡ = Primo a completare quella giornata • 🎯 = Nessun errore • ❌ = Errori commessi';
+    note.textContent = '⚡ = Primo a completare • 📅 In giornata = Fatto il giorno stesso • ⏳ In ritardo = Fatto dopo • 🎯 = 0 errori';
 
-    // Trova il primo giocatore per ogni data in base a completedAt
     const firstByDate = {};
     dates.forEach(d => {
       let earliestTime = Infinity;
@@ -140,7 +135,6 @@
     const table = document.createElement('table');
     table.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.85rem;text-align:center;';
 
-    // Intestazione tabella
     const thead = document.createElement('thead');
     const headRow = document.createElement('tr');
     headRow.style.background = '#ffe4a3';
@@ -152,13 +146,12 @@
     dates.forEach(d => {
       const th = document.createElement('th');
       th.textContent = d.slice(8, 10) + '/' + d.slice(5, 7);
-      th.style.cssText = 'padding:8px;border:1px solid #d6b35f;min-width:85px;';
+      th.style.cssText = 'padding:8px;border:1px solid #d6b35f;min-width:105px;';
       headRow.append(th);
     });
     thead.append(headRow);
     table.append(thead);
 
-    // Corpo tabella
     const tbody = document.createElement('tbody');
     players.forEach(p => {
       const tr = document.createElement('tr');
@@ -177,16 +170,29 @@
         if (completedSet.has(d)) {
           const isFirst = firstByDate[d] === p.name;
           let timeStr = '✅ Fatto';
+          let timingBadge = '';
+          let isLate = false;
+
           if (p.completedAt?.[d]) {
             const dt = new Date(p.completedAt[d]);
             if (!Number.isNaN(dt.getTime())) {
               timeStr = dt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+              const doneDate = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+              const shortDay = String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
+              if (doneDate === d) {
+                timingBadge = '<div style="font-size:0.75rem;font-weight:bold;color:#15803d;">📅 In giornata</div>';
+              } else {
+                isLate = true;
+                timingBadge = `<div style="font-size:0.75rem;font-weight:bold;color:#c2410c;">⏳ Ritardo (${shortDay})</div>`;
+              }
             }
           }
-          td.style.background = isFirst ? '#fef08a' : '#dcfce7';
+
+          td.style.background = isFirst ? '#fef08a' : isLate ? '#ffedd5' : '#dcfce7';
           td.innerHTML =
             (isFirst ? '<div style="font-weight:bold;color:#b45309;">⚡ 1°!</div>' : '') +
             `<div>✅ ${timeStr}</div>` +
+            timingBadge +
             `<div style="font-size:0.75rem;color:${errCount ? '#b91c1c' : '#15803d'};">${errCount ? '❌ ' + errCount + ' err.' : '🎯 0 err.'}</div>`;
         } else {
           const stage = p.stages?.[d] || 0;
@@ -202,7 +208,8 @@
       });
       tbody.append(tr);
     });
-        table.append(tbody);
+
+    table.append(tbody);
     tableBox.append(h, note, table);
     tableBox.hidden = false;
   }
@@ -264,5 +271,4 @@
     } catch (e) { console.warn('Sincronizzazione non disponibile', e); }
   });
 })();
-
 
