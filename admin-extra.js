@@ -1,4 +1,4 @@
-// Funzioni amministrative extra + Tabella dettagliata orari, puntuale/ritardo ed errori
+// Funzioni amministrative extra + Tabella dettagliata + Selezione multipla giocatori
 (() => {
   const $ = id => document.getElementById(id);
   const results = $('results'), load = $('load'), start = $('start');
@@ -14,13 +14,39 @@
   const title = document.createElement('h3');
   title.textContent = '👑 Gestione risposte e Premi Speciali XP';
 
+  // SEZIONE 1: SELEZIONE MULTIPLA GIOCATORI
   const label = document.createElement('label');
-  label.textContent = '1️⃣ Seleziona il giocatore';
-  const choose = document.createElement('select');
-  choose.style.cssText = 'font:inherit;padding:8px;max-width:100%;border-radius:8px;margin-bottom:8px';
+  label.textContent = '1️⃣ Seleziona uno o più giocatori:';
 
+  const selActions = document.createElement('div');
+  selActions.style.cssText = 'display:flex;gap:8px;margin:6px 0;';
+  const btnAll = document.createElement('button');
+  btnAll.type = 'button';
+  btnAll.textContent = '☑️ Seleziona tutti';
+  btnAll.style.cssText = 'font-size:0.85rem;padding:6px 10px;margin:0;background:#7c2d12;border-color:#d6b35f;';
+  const btnNone = document.createElement('button');
+  btnNone.type = 'button';
+  btnNone.textContent = '⬜ Deseleziona tutti';
+  btnNone.style.cssText = 'font-size:0.85rem;padding:6px 10px;margin:0;background:#7c2d12;border-color:#d6b35f;';
+  selActions.append(btnAll, btnNone);
+
+  const chooseList = document.createElement('div');
+  chooseList.style.cssText = 'display:flex;flex-direction:column;gap:6px;background:#fff9e9;border:2px solid #d6b35f;border-radius:8px;padding:10px;max-height:220px;overflow-y:auto;margin-bottom:8px;';
+
+  btnAll.addEventListener('click', () => {
+    chooseList.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+  });
+  btnNone.addEventListener('click', () => {
+    chooseList.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+  });
+
+  function getSelectedPlayers() {
+    return Array.from(chooseList.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+  }
+
+  // SEZIONE 2: PULSANTI RAPIDI PREMI SPECIALI
   const quickTitle = document.createElement('label');
-  quickTitle.textContent = '2️⃣ Assegna un Premio Speciale con un clic:';
+  quickTitle.textContent = '2️⃣ Assegna un Premio Speciale ai selezionati con un clic:';
   quickTitle.style.marginTop = '12px';
 
   const quickWrap = document.createElement('div');
@@ -46,8 +72,9 @@
     quickWrap.append(btn);
   });
 
+  // SEZIONE 3: BONUS MANUALE
   const xpLabel = document.createElement('label');
-  xpLabel.textContent = '3️⃣ Oppure assegna XP bonus personalizzati (1-10000)';
+  xpLabel.textContent = '3️⃣ Oppure assegna XP bonus personalizzati ai selezionati (1-10000)';
   const manualWrap = document.createElement('div');
   manualWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;';
   const amount = document.createElement('input');
@@ -56,8 +83,9 @@
   bonus.type = 'button'; bonus.textContent = '⭐ Assegna XP manuali';
   manualWrap.append(amount, bonus);
 
+  // SEZIONE 4: AZZERA RISPOSTE
   const dayLabel = document.createElement('label');
-  dayLabel.textContent = '4️⃣ Azzera risposte di una giornata';
+  dayLabel.textContent = '4️⃣ Azzera risposte di una giornata per i selezionati';
   const resetWrap = document.createElement('div');
   resetWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
   const day = document.createElement('select');
@@ -72,29 +100,36 @@
   status.style.fontWeight = 'bold';
   status.setAttribute('aria-live', 'polite');
 
-  box.append(title, label, choose, quickTitle, quickWrap, xpLabel, manualWrap, dayLabel, resetWrap, status);
+  box.append(title, label, selActions, chooseList, quickTitle, quickWrap, xpLabel, manualWrap, dayLabel, resetWrap, status);
   results.after(tableBox, box);
   box.hidden = true;
 
   async function send(action, extra, customDesc) {
-    if (!choose.value) return;
-    const name = choose.value;
+    const selectedNames = getSelectedPlayers();
+    if (!selectedNames.length) {
+      status.textContent = '⚠️ Seleziona almeno un giocatore prima di procedere!';
+      return;
+    }
+    const namesLabel = selectedNames.join(', ');
     const description = customDesc
-      ? 'assegnare ' + customDesc + ' a ' + name
+      ? 'assegnare ' + customDesc + ' a: ' + namesLabel
       : action === 'reset'
-        ? 'azzerare ' + (extra.day === 'all' ? 'tutte le giornate' : extra.day) + ' di ' + name
-        : 'assegnare ' + extra.amount + ' XP a ' + name;
+        ? 'azzerare ' + (extra.day === 'all' ? 'tutte le giornate' : extra.day) + ' per: ' + namesLabel
+        : 'assegnare ' + extra.amount + ' XP a: ' + namesLabel;
     if (!confirm('Vuoi davvero ' + description + '?')) return;
-    status.textContent = '⏳ Salvataggio in corso...';
+
+    status.textContent = '⏳ Salvataggio in corso per ' + selectedNames.length + ' giocatori...';
     try {
-      const r = await fetch('/api/admin', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + $('secret').value },
-        body: JSON.stringify({ name, action, ...extra })
-      });
-      const j = await r.json();
-      if (!r.ok) throw Error(j.error || 'Errore server');
-      status.textContent = '✅ Operazione completata per ' + name + '!';
+      for (const name of selectedNames) {
+        const r = await fetch('/api/admin', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + $('secret').value },
+          body: JSON.stringify({ name, action, ...extra })
+        });
+        const j = await r.json();
+        if (!r.ok) throw Error(name + ': ' + (j.error || 'Errore server'));
+      }
+      status.textContent = '✅ Operazione completata con successo per: ' + namesLabel + '!';
       load.click();
       if (typeof window.renderPublicXpBoard === 'function') window.renderPublicXpBoard();
     } catch (e) {
@@ -215,6 +250,7 @@
   }
 
   load.addEventListener('click', async () => {
+    const prevChecked = new Set(getSelectedPlayers());
     box.hidden = true;
     tableBox.hidden = true;
     try {
@@ -224,20 +260,26 @@
       const players = j.players || [];
       renderAdminDetailTable(players);
 
-      const prevSelected = choose.value;
-      choose.replaceChildren();
+      chooseList.replaceChildren();
       players.forEach(p => {
         const gameXP = typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400);
         const bonusXP = Number(p.bonusXP) || 0;
         const totalXP = gameXP + bonusXP;
-        const o = document.createElement('option');
-        o.value = p.name;
-        o.textContent = `${p.name} • ${totalXP} XP totali (${gameXP} gioco + ${bonusXP} bonus)`;
-        choose.append(o);
+
+        const rowLabel = document.createElement('label');
+        rowLabel.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0;padding:4px 6px;border-radius:6px;cursor:pointer;font-weight:normal;';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = p.name;
+        cb.checked = prevChecked.has(p.name);
+        cb.style.cssText = 'width:18px;height:18px;margin:0;cursor:pointer;';
+
+        const textSpan = document.createElement('span');
+        textSpan.innerHTML = `<strong>${p.avatar || '🎅'} ${p.name}</strong> • ${totalXP} XP totali (${gameXP} gioco + ${bonusXP} bonus)`;
+
+        rowLabel.append(cb, textSpan);
+        chooseList.append(rowLabel);
       });
-      if (prevSelected && Array.from(choose.options).some(opt => opt.value === prevSelected)) {
-        choose.value = prevSelected;
-      }
       box.hidden = false;
     } catch (e) {
       console.warn(e);
