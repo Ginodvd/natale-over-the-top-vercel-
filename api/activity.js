@@ -7,7 +7,6 @@ const redis = new Redis({
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    // 1. Classifica pubblica per il podio
     if (req.query?.leaderboard === '1') {
       try {
         const keys = await redis.keys('player:*');
@@ -32,7 +31,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Scarica tutti i progressi del giocatore dal server (per login da qualsiasi dispositivo)
     const name = String(req.query?.name || '').trim();
     if (name.length < 2 || name.length > 24) return res.status(400).json({ error: 'Nome non valido' });
     try {
@@ -40,6 +38,7 @@ export default async function handler(req, res) {
       if (!p) return res.status(404).json({ error: 'Nuovo giocatore' });
       return res.status(200).json({
         completed: p.completed || [],
+        completedAt: p.completedAt || {},
         bonusXP: Number(p.bonusXP) || 0,
         xp: typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400),
         avatar: p.avatar || '🎅',
@@ -74,11 +73,14 @@ export default async function handler(req, res) {
     p.name = name;
     p.lastSeen = new Date().toISOString();
 
-    if (b.type === 'complete' && !p.completed.includes(b.day)) {
-      p.completed.push(b.day);
+    if (b.type === 'complete') {
+      if (!p.completed.includes(b.day)) p.completed.push(b.day);
+      p.completedAt = p.completedAt || {};
+      if (!p.completedAt[b.day]) {
+        p.completedAt[b.day] = new Date().toISOString();
+      }
     }
 
-    // Salva XP, avatar, risposte premiate e avanzamento delle 3 prove sul server
     if (typeof b.xp === 'number' && b.xp >= 0) p.xp = Math.max(p.xp || 0, b.xp);
     if (typeof b.avatar === 'string' && b.avatar.length <= 4) p.avatar = b.avatar;
     if (b.awarded && typeof b.awarded === 'object') p.awarded = { ...(p.awarded || {}), ...b.awarded };
