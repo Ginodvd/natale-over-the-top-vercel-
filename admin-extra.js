@@ -116,7 +116,7 @@
     h.textContent = '📊 Registro Giornate, Puntualità, Orari ed Errori';
     const note = document.createElement('p');
     note.style.cssText = 'font-size:0.85rem;margin-top:0;color:#5c4d3c;';
-    note.textContent = '⚡ = Primo a completare • 📅 In giornata = Fatto il giorno stesso • ⏳ In ritardo = Fatto dopo • 🎯 = 0 errori';
+    note.textContent = '⚡ = Primo a completare • 📅 In giornata = Fatto il giorno stesso • ⏳ Ritardo = Fatto dopo • 🎯 = 0 errori';
 
     const firstByDate = {};
     dates.forEach(d => {
@@ -169,8 +169,8 @@
 
         if (completedSet.has(d)) {
           const isFirst = firstByDate[d] === p.name;
-          let timeStr = '✅ Fatto';
-          let timingBadge = '';
+          let timeStr = 'Fatto';
+          let timingBadge = '<div style="font-size:0.75rem;color:#4b5563;">🕒 Orario n.d.</div>';
           let isLate = false;
 
           if (p.completedAt?.[d]) {
