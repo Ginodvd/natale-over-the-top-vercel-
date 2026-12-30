@@ -1,86 +1,268 @@
-// Funzioni amministrative extra, da includere dopo lo script principale.
+// Funzioni amministrative extra + Tabella dettagliata orari ed errori
 (() => {
   const $ = id => document.getElementById(id);
   const results = $('results'), load = $('load'), start = $('start');
   if (!results || !load || !start) return;
-  const box = document.createElement('section');
-  box.style.cssText = 'padding:12px;background:#fff1cf;border-radius:10px;margin-top:14px';
-  const title = document.createElement('h3'); title.textContent = '👑 Gestione risposte e XP bonus';
-  const label = document.createElement('label'); label.textContent = 'Giocatore';
-  const choose = document.createElement('select'); choose.style.cssText = 'font:inherit;padding:8px;max-width:100%';
-  const dayLabel = document.createElement('label'); dayLabel.textContent = 'Giornata da azzerare';
-  const day = document.createElement('select'); day.style.cssText = 'font:inherit;padding:8px;max-width:100%';
-  const all = document.createElement('option'); all.value='all'; all.textContent='Tutte le giornate'; day.append(all);
-  const dates = [ ...Array.from({length:7},(_,i)=>'2026-12-'+String(25+i)), ...Array.from({length:5},(_,i)=>'2027-01-0'+(i+1)) ];
-  dates.forEach(d => { const o=document.createElement('option');o.value=d;o.textContent=d;day.append(o); });
-  const reset = document.createElement('button'); reset.type='button';reset.textContent='🗑️ Azzera risposte';
-  const xpLabel=document.createElement('label');xpLabel.textContent='XP bonus da aggiungere (1-10000)';
-  const amount=document.createElement('input');amount.type='number';amount.min='1';amount.max='10000';amount.value='100';amount.style.maxWidth='130px';
-  const bonus=document.createElement('button');bonus.type='button';bonus.textContent='⭐ Assegna XP';
-  const status=document.createElement('p');status.setAttribute('aria-live','polite');
-  box.append(title,label,choose,dayLabel,day,reset,xpLabel,amount,bonus,status);
-  results.after(box);box.hidden=true;
 
-  async function send(action,extra) {
+  // Contenitore per la tabella dettagliata
+  const tableBox = document.createElement('section');
+  tableBox.style.cssText = 'padding:14px;background:#fff9e9;border:2px solid #d6b35f;border-radius:12px;margin-top:14px;overflow-x:auto;';
+  tableBox.hidden = true;
+
+  // Contenitore per i premi rapidi e gestione XP
+  const box = document.createElement('section');
+  box.style.cssText = 'padding:14px;background:#fff1cf;border:2px solid #d6b35f;border-radius:12px;margin-top:14px';
+
+  const title = document.createElement('h3');
+  title.textContent = '👑 Gestione risposte e Premi Speciali XP';
+
+  const label = document.createElement('label');
+  label.textContent = '1️⃣ Seleziona il giocatore';
+  const choose = document.createElement('select');
+  choose.style.cssText = 'font:inherit;padding:8px;max-width:100%;border-radius:8px;margin-bottom:8px';
+
+  const quickTitle = document.createElement('label');
+  quickTitle.textContent = '2️⃣ Assegna un Premio Speciale con un clic:';
+  quickTitle.style.marginTop = '12px';
+
+  const quickWrap = document.createElement('div');
+  quickWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;';
+
+  const quickBonuses = [
+    { label: '⚡ Primo della giornata (+150 XP)', amount: 150, desc: 'il premio Fulmine del Polo Nord (+150 XP)' },
+    { label: '🤒 Giocato da ammalato (+250 XP)', amount: 250, desc: 'il premio Eroe sotto le Coperte (+250 XP)' },
+    { label: '📅 Zero arretrati (+300 XP)', amount: 300, desc: 'il premio Sempre sul Pezzo (+300 XP)' },
+    { label: '🎯 Tutto al primo colpo (+100 XP)', amount: 100, desc: 'il premio Mai una Sbagliata (+100 XP)' },
+    { label: '🌅 Mattiniero (+100 XP)', amount: 100, desc: 'il premio Mattiniero di Natale (+100 XP)' },
+    { label: '🦉 Gufo della mezzanotte (+100 XP)', amount: 100, desc: 'il premio Gufo della Mezzanotte (+100 XP)' },
+    { label: '🎄 Spirito natalizio (+150 XP)', amount: 150, desc: 'il premio Spirito Natalizio (+150 XP)' },
+    { label: '🚀 Rimonta epica (+200 XP)', amount: 200, desc: 'il premio Rimonta Epica (+200 XP)' }
+  ];
+
+  quickBonuses.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = item.label;
+    btn.style.cssText = 'font-size:0.9rem;padding:8px 12px;margin:0;background:#173d2e;border-color:#d6b35f;';
+    btn.addEventListener('click', () => send('bonus', { amount: item.amount }, item.desc));
+    quickWrap.append(btn);
+  });
+
+  const xpLabel = document.createElement('label');
+  xpLabel.textContent = '3️⃣ Oppure assegna XP bonus personalizzati (1-10000)';
+  const manualWrap = document.createElement('div');
+  manualWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;';
+  const amount = document.createElement('input');
+  amount.type = 'number'; amount.min = '1'; amount.max = '10000'; amount.value = '100'; amount.style.maxWidth = '130px';
+  const bonus = document.createElement('button');
+  bonus.type = 'button'; bonus.textContent = '⭐ Assegna XP manuali';
+  manualWrap.append(amount, bonus);
+
+  const dayLabel = document.createElement('label');
+  dayLabel.textContent = '4️⃣ Azzera risposte di una giornata';
+  const resetWrap = document.createElement('div');
+  resetWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+  const day = document.createElement('select');
+  day.style.cssText = 'font:inherit;padding:8px;max-width:100%;border-radius:8px;';
+  const all = document.createElement('option'); all.value = 'all'; all.textContent = 'Tutte le giornate'; day.append(all);
+  const dates = [ ...Array.from({length:7},(_,i)=>'2026-12-'+String(25+i)), ...Array.from({length:5},(_,i)=>'2027-01-0'+(i+1)) ];
+  dates.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; day.append(o); });
+  const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = '🗑️ Azzera risposte';
+  resetWrap.append(day, reset);
+
+  const status = document.createElement('p');
+  status.style.fontWeight = 'bold';
+  status.setAttribute('aria-live', 'polite');
+
+  box.append(title, label, choose, quickTitle, quickWrap, xpLabel, manualWrap, dayLabel, resetWrap, status);
+  results.after(tableBox, box);
+  box.hidden = true;
+
+  async function send(action, extra, customDesc) {
     if (!choose.value) return;
-    const name=choose.value;
-    const description=action==='reset' ? 'azzerare '+(extra.day==='all'?'tutte le giornate':extra.day)+' di '+name : 'assegnare '+extra.amount+' XP a '+name;
-    if (!confirm('Vuoi davvero '+description+'?')) return;
-    status.textContent='Salvataggio...';
+    const name = choose.value;
+    const description = customDesc
+      ? 'assegnare ' + customDesc + ' a ' + name
+      : action === 'reset'
+        ? 'azzerare ' + (extra.day === 'all' ? 'tutte le giornate' : extra.day) + ' di ' + name
+        : 'assegnare ' + extra.amount + ' XP a ' + name;
+    if (!confirm('Vuoi davvero ' + description + '?')) return;
+    status.textContent = '⏳ Salvataggio in corso...';
     try {
-      const r=await fetch('/api/admin',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('secret').value},body:JSON.stringify({name,action,...extra})});
-      const j=await r.json();if(!r.ok)throw Error(j.error||'Errore server');
-      status.textContent='✅ Operazione completata';
+      const r = await fetch('/api/admin', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + $('secret').value },
+        body: JSON.stringify({ name, action, ...extra })
+      });
+      const j = await r.json();
+      if (!r.ok) throw Error(j.error || 'Errore server');
+      status.textContent = '✅ Operazione completata per ' + name + '!';
       load.click();
-    } catch(e) { status.textContent='⚠️ '+e.message; }
+      if (typeof window.renderPublicXpBoard === 'function') window.renderPublicXpBoard();
+    } catch (e) {
+      status.textContent = '⚠️ ' + e.message;
+    }
   }
 
-  reset.addEventListener('click',()=>send('reset',{day:day.value}));
-  bonus.addEventListener('click',()=>{const n=Number(amount.value);if(!Number.isInteger(n)||n<1||n>10000){status.textContent='Inserisci da 1 a 10000 XP';return;}send('bonus',{amount:n});});
+  reset.addEventListener('click', () => send('reset', { day: day.value }));
+  bonus.addEventListener('click', () => {
+    const n = Number(amount.value);
+    if (!Number.isInteger(n) || n < 1 || n > 10000) { status.textContent = 'Inserisci da 1 a 10000 XP'; return; }
+    send('bonus', { amount: n });
+  });
 
-  load.addEventListener('click',async()=>{
-    box.hidden=true;
+  // Costruisce la tabella dettagliata giornate, orari, primi classificati ed errori
+  function renderAdminDetailTable(players) {
+    tableBox.replaceChildren();
+    if (!players.length) { tableBox.hidden = true; return; }
+
+    const h = document.createElement('h3');
+    h.textContent = '📊 Registro Giornate, Orari ed Errori';
+    const note = document.createElement('p');
+    note.style.cssText = 'font-size:0.85rem;margin-top:0;color:#5c4d3c;';
+    note.textContent = '⚡ = Primo a completare quella giornata • 🎯 = Nessun errore • ❌ = Errori commessi';
+
+    // Trova il primo giocatore per ogni data in base a completedAt
+    const firstByDate = {};
+    dates.forEach(d => {
+      let earliestTime = Infinity;
+      let winnerName = null;
+      players.forEach(p => {
+        const ts = p.completedAt?.[d] ? new Date(p.completedAt[d]).getTime() : NaN;
+        if (!Number.isNaN(ts) && ts < earliestTime) {
+          earliestTime = ts;
+          winnerName = p.name;
+        }
+      });
+      if (winnerName) firstByDate[d] = winnerName;
+    });
+
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.85rem;text-align:center;';
+
+    // Intestazione tabella
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    headRow.style.background = '#ffe4a3';
+    const thPlayer = document.createElement('th');
+    thPlayer.textContent = 'Giocatore';
+    thPlayer.style.cssText = 'padding:8px;border:1px solid #d6b35f;position:sticky;left:0;background:#ffe4a3;z-index:1;';
+    headRow.append(thPlayer);
+
+    dates.forEach(d => {
+      const th = document.createElement('th');
+      th.textContent = d.slice(8, 10) + '/' + d.slice(5, 7);
+      th.style.cssText = 'padding:8px;border:1px solid #d6b35f;min-width:85px;';
+      headRow.append(th);
+    });
+    thead.append(headRow);
+    table.append(thead);
+
+    // Corpo tabella
+    const tbody = document.createElement('tbody');
+    players.forEach(p => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      tdName.style.cssText = 'padding:8px;border:1px solid #d6b35f;font-weight:bold;text-align:left;position:sticky;left:0;background:#fff9e9;';
+      const totalErrs = Object.keys(p.errors || {}).filter(k => p.errors[k]).length;
+      tdName.innerHTML = `${p.avatar || '🎅'} ${p.name}<br><span style="font-size:0.75rem;font-weight:normal;color:#7c2d12;">Tot. errori: ${totalErrs}</span>`;
+      tr.append(tdName);
+
+      const completedSet = new Set(p.completed || []);
+      dates.forEach(d => {
+        const td = document.createElement('td');
+        td.style.cssText = 'padding:6px;border:1px solid #d6b35f;vertical-align:middle;';
+        const errCount = [0, 1, 2].filter(st => p.errors && p.errors[d + ':' + st]).length;
+
+        if (completedSet.has(d)) {
+          const isFirst = firstByDate[d] === p.name;
+          let timeStr = '✅ Fatto';
+          if (p.completedAt?.[d]) {
+            const dt = new Date(p.completedAt[d]);
+            if (!Number.isNaN(dt.getTime())) {
+              timeStr = dt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            }
+          }
+          td.style.background = isFirst ? '#fef08a' : '#dcfce7';
+          td.innerHTML =
+            (isFirst ? '<div style="font-weight:bold;color:#b45309;">⚡ 1°!</div>' : '') +
+            `<div>✅ ${timeStr}</div>` +
+            `<div style="font-size:0.75rem;color:${errCount ? '#b91c1c' : '#15803d'};">${errCount ? '❌ ' + errCount + ' err.' : '🎯 0 err.'}</div>`;
+        } else {
+          const stage = p.stages?.[d] || 0;
+          if (stage > 0 || errCount > 0) {
+            td.style.background = '#fef9c3';
+            td.innerHTML = `<div>🧩 Prova ${stage + 1}/3</div>` + (errCount ? `<div style="font-size:0.75rem;color:#b91c1c;">❌ ${errCount} err.</div>` : '');
+          } else {
+            td.textContent = '—';
+            td.style.color = '#9ca3af';
+          }
+        }
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+        table.append(tbody);
+    tableBox.append(h, note, table);
+    tableBox.hidden = false;
+  }
+
+  load.addEventListener('click', async () => {
+    box.hidden = true;
+    tableBox.hidden = true;
     try {
-      const r=await fetch('/api/admin',{headers:{Authorization:'Bearer '+$('secret').value}});
-      if(!r.ok)return;
-      const j=await r.json();
+      const r = await fetch('/api/admin', { headers: { Authorization: 'Bearer ' + $('secret').value } });
+      if (!r.ok) return;
+      const j = await r.json();
+      const players = j.players || [];
+      renderAdminDetailTable(players);
+
+      const prevSelected = choose.value;
       choose.replaceChildren();
-      (j.players||[]).forEach(p=>{
+      players.forEach(p => {
         const gameXP = typeof p.xp === 'number' ? p.xp : ((p.completed?.length || 0) * 400);
         const bonusXP = Number(p.bonusXP) || 0;
         const totalXP = gameXP + bonusXP;
-        const o=document.createElement('option');
-        o.value=p.name;
-        o.textContent=`${p.name} • ${totalXP} XP totali (${gameXP} gioco + ${bonusXP} bonus)`;
+        const o = document.createElement('option');
+        o.value = p.name;
+        o.textContent = `${p.name} • ${totalXP} XP totali (${gameXP} gioco + ${bonusXP} bonus)`;
         choose.append(o);
       });
-      box.hidden=false;
-    } catch(e) { console.warn(e); }
+      if (prevSelected && Array.from(choose.options).some(opt => opt.value === prevSelected)) {
+        choose.value = prevSelected;
+      }
+      box.hidden = false;
+    } catch (e) {
+      console.warn(e);
+    }
   });
 
-  start.addEventListener('click',async()=>{
-    const name=$('name').value.trim();if(name.length<2)return;
+  start.addEventListener('click', async () => {
+    const name = $('name').value.trim();
+    if (name.length < 2) return;
     try {
-      const r=await fetch('/api/activity?name='+encodeURIComponent(name));
-      if(!r.ok)return;
-      const j=await r.json();
-      const resetKey='natale-last-reset-'+name.toLowerCase();
-      const last=Number(localStorage.getItem(resetKey)||0);
-      if(Number(j.resetVersion)>last) {
-        const completed=new Set(j.completed||[]);
-        const key='natale-2026-'+name.toLowerCase();
-        const existing=JSON.parse(localStorage.getItem(key)||'{}');
-        for(const date of Object.keys(existing)) if(!completed.has(date)) {
+      const r = await fetch('/api/activity?name=' + encodeURIComponent(name));
+      if (!r.ok) return;
+      const j = await r.json();
+      const resetKey = 'natale-last-reset-' + name.toLowerCase();
+      const last = Number(localStorage.getItem(resetKey) || 0);
+      if (Number(j.resetVersion) > last) {
+        const completed = new Set(j.completed || []);
+        const key = 'natale-2026-' + name.toLowerCase();
+        const existing = JSON.parse(localStorage.getItem(key) || '{}');
+        for (const date of Object.keys(existing)) if (!completed.has(date)) {
           delete existing[date];
-          localStorage.removeItem('natale-stage-'+name.toLowerCase()+'-'+date);
+          localStorage.removeItem('natale-stage-' + name.toLowerCase() + '-' + date);
         }
-        localStorage.setItem(key,JSON.stringify(existing));
-        localStorage.setItem(resetKey,String(j.resetVersion));
-        if(typeof player!=='undefined' && player.toLowerCase()===name.toLowerCase()) { progress=existing;render(); }
+        localStorage.setItem(key, JSON.stringify(existing));
+        localStorage.setItem(resetKey, String(j.resetVersion));
+        if (typeof player !== 'undefined' && player.toLowerCase() === name.toLowerCase()) { progress = existing; render(); }
       }
-      let display=$('bonusXPDisplay');
-      if(!display){display=document.createElement('p');display.id='bonusXPDisplay';display.style.fontWeight='bold';$('medal').after(display);}
-      display.textContent='🎁 XP bonus dell’amministratore: '+(j.bonusXP||0);
-    } catch(e){console.warn('Sincronizzazione non disponibile',e);}
+      let display = $('bonusXPDisplay');
+      if (!display) { display = document.createElement('p'); display.id = 'bonusXPDisplay'; display.style.fontWeight = 'bold'; $('medal').after(display); }
+      display.textContent = '🎁 XP bonus dell’amministratore: ' + (j.bonusXP || 0);
+    } catch (e) { console.warn('Sincronizzazione non disponibile', e); }
   });
 })();
+
+
